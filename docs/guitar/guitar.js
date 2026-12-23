@@ -119,18 +119,39 @@ function roomOptions() {
 // nylon strings and fingertip fitted to recorded guitars (voted 2026-12-23). A piece with its own finger tones (loadingProfiles) keeps those.
 const NYLON = { 'String loss fit': 1, 'Bridge loading': 1, 'Second polarization': .3, 'Polarization detune': 1.5, 'Finger softness': 6500, 'Finger dynamics': 1.7, 'Finger preload': 30, 'Output gain': -1.9 };   // the gain keeps the old loudness
 const RELOAD = new Set(['Let strings ring', 'Harmonic touch time']);   // applied when the score is loaded
+// The shared engine also supports electric guitar and bass. Limit the controls
+// here, keeping the full parameter table for score settings and engine indices.
+const CLASSICAL = [
+  'Output gain',
+  'Treble strings', 'String loss fit', 'Bridge loading', 'Second polarization', 'Polarization detune',
+  'Pluck position', 'Hand stays put', 'Velocity headroom', 'Finger softness', 'Finger dynamics',
+  'Finger preload', 'Restrike fade', 'Palm-mute damping',
+  'Let strings ring', 'Slur contact time', 'Hammer-on clearance', 'Pull-off distance', 'Damper',
+  'Harmonic touch width', 'Harmonic touch damping', 'Harmonic touch time', 'Harmonic touch offset',
+  'Harmonic pluck position', 'Fractional harmonic touch'
+];
 function buildParams() {
   const box = $('#params'); box.innerHTML = ''; let group = '';
-  for (const p of state.params) {
+  const byName = new Map(state.params.map(p => [p.name, p]));
+  for (const name of CLASSICAL) {
+    const p = byName.get(name);
+    if (!p) continue;
+    let { max, unit } = p;
+    if (name === 'Treble strings') {
+      if (p.value > 2) continue; // preserve a custom score's steel set
+      max = 2;
+      unit = '1 nylon, 2 carbon';
+    }
+    if (name === 'Restrike fade') unit = 'ms to stop a ringing string before plucking it again';
     if (p.group !== group) { group = p.group; box.insertAdjacentHTML('beforeend', `<h3>${group}</h3>`); }
-    const id = 'param' + p.index, step = p.integer ? 1 : (p.max - p.min) / 200;
-    box.insertAdjacentHTML('beforeend', `<label title="${p.unit}">${p.name}<input id="${id}" type="range" min="${p.min}" max="${p.max}" step="${step}" value="${p.value}"></label><label class="value"><span></span><span id="${id}v">${show(p, p.value)}</span></label>`);
+    const id = 'param' + p.index, step = p.integer ? 1 : (max - p.min) / 200;
+    box.insertAdjacentHTML('beforeend', `<label title="${unit}">${p.name}<input id="${id}" type="range" min="${p.min}" max="${max}" step="${step}" value="${p.value}"></label><label class="value"><span></span><span id="${id}v">${show(p, p.value, unit)}</span></label>`);
     const el = $('#' + id);
-    el.oninput = () => { p.value = +el.value; $('#' + id + 'v').textContent = show(p, p.value); state.node.port.postMessage({ type: 'param', index: p.index, value: p.value }); };
+    el.oninput = () => { p.value = +el.value; $('#' + id + 'v').textContent = show(p, p.value, unit); state.node.port.postMessage({ type: 'param', index: p.index, value: p.value }); };
     el.onchange = () => { if (RELOAD.has(p.name)) sendScore(now()); };
   }
 }
-const show = (p, v) => p.integer && p.unit.includes(',') ? (p.unit.split(',').find(s => s.trim().startsWith(String(Math.round(v)))) || v).toString().replace(/^\s*\d+\s*/, '') : (+v).toFixed(p.integer ? 0 : 2) + (p.unit && !p.unit.includes(' ') ? ' ' + p.unit : '');
+const show = (p, v, unit) => p.integer && unit.includes(',') ? (unit.split(',').find(s => s.trim().startsWith(String(Math.round(v)))) || v).toString().replace(/^\s*\d+\s*/, '') : (+v).toFixed(p.integer ? 0 : 2) + (unit && !unit.includes(' ') ? ' ' + unit : '');
 
 // ---------- score display (Verovio) ----------
 function vrvReady() {
