@@ -38,8 +38,8 @@ Serve locally with any static server, e.g. `python3 -m http.server -d docs 8080`
 
 Licenses: performances and scores are from the ASAP / nASAP datasets (CC BY-NC-SA 4.0,
 non-commercial; referenced by their dataset paths in `pieces.json`). Verovio is LGPL-3.0
-(loaded from jsDelivr). The synth is MIT. Pianoteq was used only as a black-box listening /
-measurement reference while fitting; nothing from it is included.
+(loaded from jsDelivr). The synth is MIT. The piano's partials were measured from
+recordings of Pianoteq's output; none of its code or samples is included.
 
 ## Classical guitar (`guitar/`)
 

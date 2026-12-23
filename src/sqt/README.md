@@ -65,8 +65,12 @@ notes. *Song* commands apply to everyone.
 | row | `harm` `ahar` | natural harmonic (write the sounding pitch), artificial harmonic (param: the touched interval) |
 | row | `app` `acc` | grace notes on the row's top note, param 50 + the interval in semitones (51 = a step above): `app` an appoggiatura, on the beat, taking about half the note; `acc` an acciaccatura, a quick note just before the beat. Several in a row play in order (a turn is `app 52, app 50, app 48`) |
 | mode | `bal` | this part plays under or over the written dynamic until changed: param 50 + the change in velocity (46 = a little under: accompaniment; 50 = as written). Swells and the written level are unaffected |
+| row | `fst` | a quick note on the beat before the row's top note, for turns and mordents: param 50 + semitones above it; several play in order |
+| row | `rol` | a fourth note for a chord of three: param 50 + its distance from the row's top note (38 = an octave below) |
 | row | `glis` `port` | glissando to the column's next note; portamento into it (param: ms) |
 | ensemble | `bpm` `rit` `fer` | tempo; ritardando / accelerando to that bpm, up to the next `bpm` in the pattern (an a tempo), else the pattern's end; fermata (extra beats) |
+| ensemble | `lvl` | everyone louder or softer than written until changed: 50 = as written, 55 = about 1 dB louder |
+| ensemble | `beat` | this row is beat 1, 2.5 and so on: counting only, no added time |
 | ensemble | `sub` | subdivision: the next N rows take the time of M usual rows (`3:2` triplets, `5:4` a quintuplet, `8:4` a beat of 32nds); drawn in proportion |
 | ensemble | `key` `meter` | key signature (`2#`, `3b`: how notes are written, not how they sound) and time signature (`3/4`, `6/8`: bars and counting) from this row |
 | ensemble | `rub` | rubato, 0-100 % from this row (`/rub 40`): the tempo shaped as 600 recordings shape it - an arch inside the bar, slowing into thin texture, a ritardando into and out of a fermata and before a repeat or jump, and a long one into the end of the song. its effect is modest (it explains a few percent of real tempo variation), so use it as a baseline and add `bpm` marks by hand for the big moments |
@@ -181,7 +185,7 @@ round-trips exactly (comments are not kept).
 
 ## Not yet
 
-- Quadruple stops (three note columns per player; the importer drops a chord's fourth note: 50 notes in the 150 movements).
+- Quadruple stops in the note columns (there are three per player; the importer writes a chord's fourth note as `rol`).
 - Keeping comments in `.sqt` files (saving writes its own header comment; everything else round-trips exactly).
 - Per-note velocity offsets.
 - Undo for song settings (patterns only).

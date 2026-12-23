@@ -1,7 +1,7 @@
 # Using pfsynth as a library
 
 pfsynth is plain C99 without dependencies: compile the files into your program. The library never allocates memory, opens a file or starts a thread.
-[API.md](API.md) is the full reference.
+[API.md](API.md) is the reference; [PARAMETERS.md](PARAMETERS.md) lists every parameter.
 
 ## 1. Hear something
 
@@ -46,7 +46,10 @@ Every instrument works the same way:
 - **Bodies.** Acoustic guitars and bowed strings come out as the strings pull on the bridge: thin and bright. Convolve the output with a body response
   from `docs/guitar/bodies`, `docs/sounds/bodies` or `src/sqt/bodies`. The piano needs none. Check the licence of each in the `CREDITS.md` beside it, or in
   the README for the guitar bodies.
+- **Sample rate.** 24 to 48 kHz. The low strings of the cello and double bass go out of tune above that.
 - **Level.** The strings have no fixed output level. Scale the result, or follow the example and bring the peak to 0.9.
+- **Classical guitar.** The guitar page adds a set of parameters that are off by default: the `NYLON` line in `docs/guitar/guitar.js`. Set the same ones to
+  get its sound.
 - **Electric guitar and bass** are the instrument `guitar` with other settings: "Treble strings" 3, "Pickup" and "Amp" for an electric guitar,
   "Instrument" 1 for a bass. `docs/sounds/examples.js` holds ready-made sets.
 - **Live playing.** `load` takes a whole score. `render` doesn't allocate or lock, so it can run on an audio thread; call `load`, `seek` and `set` from that

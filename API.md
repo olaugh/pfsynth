@@ -94,7 +94,8 @@ consecutive points joined linearly; `PF_CTL_BAR_RELEASE` (4) lets go, and the br
 back and rings. The other strings follow the bridge physically, not by the same interval
 (see the Tremolo parameters below). The violin reads `PF_CTL_EXPRESSION` (5: x the written
 intensity inside notes, 1 = as written; swells and hairpins), `PF_CTL_MUTE` (6: con sordino, 0–1)
-and `PF_CTL_VIBRATO` (7: x the vibrato depth); points are joined linearly, and a score's
+and `PF_CTL_VIBRATO` (7: x the vibrato depth). The guitar reads `PF_CTL_WAH` (8: the pedal, 0 heel to 1 toe; needs the parameter Wah at 1) and
+`PF_CTL_KILL` (9: 1 silences the signal until the next 0; needs Kill switch at 1). All but the kill switch are joined linearly between points, and a score's
 `tuning` retunes its four strings (scordatura, string 1 = E).
 `pf_bend_point` (16 bytes: `t` double, seconds after the note's start; `semitones`
 float) draws a pitch curve. The articulation says what made a curve: a bend is
@@ -177,22 +178,20 @@ Pizz point .30 m, String stiffness 1 (plucked notes' partials stretched sharp: B
 string, growing as 1/length^2 up the string - the Iowa bass's; bowed notes are left flexible). Articulations: 0 bowed,
 `PF_ART_PIZZ` (8) plucked, `PF_ART_SNAP_PIZZ` (9) a slap's pull (snapped against the fingerboard), `PF_ART_DEAD` (7) the
 slapper's palm (the strings driven onto the fingerboard: a click and a muted thump, no pitch, no bow stroke). Hosts apply
-a body by convolution: `docs/sounds/bodies/doublebass-iowa` (fitted to the Iowa notes, anechoic) or
+a body by convolution: `docs/sounds/bodies/doublebass-wood` (the Iowa notes' tone on a violin's resonances scaled to size) or
 `doublebass-jazz` (that, matched to three CC BY jazz recordings' spectra; with Pizz release .15 ms: the arranger's
 `jazzbass` patch).
 ### The viola
 
 `viola` is the same instrument with a viola's profile: C3 G3 D4 A4 on a 0.37 m string (wave impedances A 0.215, D 0.248,
-G 0.359, C 0.579 kg/s), body modes ~15% below a violin's, the violin's hand and string rules. Defaults differ: Bow force
-0.72 N on the D string (clean Helmholtz motion C3-A5 at 0.4-1.1 N), Output gain -16.5 dB, Pizz release .1 ms, Pizz point
-.1 m. The bow's contact point grows up the string (beta x (open / stopped length)^0.5: a player's bow stays near one distance
-from the bridge), so high notes lose their upper harmonics as a real viola's do. Hosts apply `docs/sounds/bodies/viola-iowa3`
-(fitted to the Iowa MIS viola's anechoic notes, read at their true 96 kHz; the `viola` patch).
+G 0.359, C 0.579 kg/s), body modes ~15% below a violin's, the violin's hand and string rules. Defaults differ: see [PARAMETERS.md](PARAMETERS.md)
+(clean Helmholtz motion C3-A5 at 0.4-1.1 N). The bow's contact point grows up the string (beta x (open / stopped length)^0.5: a player's bow stays near one distance
+from the bridge), so high notes lose their upper harmonics as a real viola's do. Hosts apply `docs/sounds/bodies/viola-wood`
+(the Iowa MIS viola's tone balance on a violin's resonances scaled to size; the `viola` patch).
 The arranger takes it in the fiddle roles (the fiddler's slides, double stops and bowing a fifth lower).
 **Refitted 2026-10-04** (development notes, not in this branch): new defaults for the viola and the cello (contact point and contact
 follow, bow width, friction speed, string damping, brightness, torsion 3.4 / speed 5.4, the velocity laws below, force brightness,
-Output gain -17.7 / -31.7 dB) and new anechoic bodies `viola-iowa3` / `cello-iowa3` (the `viola` / `cello` patches; SQTracker:
-`src/sqt/bodies`). New parameters for every bowed instrument (defaults = the old behaviour, so the
+Output gain -17.7 / -31.7 dB) (SQTracker's bodies: `src/sqt/bodies`). New parameters for every bowed instrument (defaults = the old behaviour, so the
 violin and double bass are unchanged): **Speed law** / **Force law** (bow speed and force ~ (velocity/90)^this; .6 / .8 as before),
 **Contact law** (bow-bridge distance ~ (velocity/90)^-this; 0 = the old gentle rule), **Contact follow** (the profile's `cfollow`, now a
 parameter), **Loss law** / **Loss length law** / **Pizz loss law** (per note, the bridge end's low-pass set so the 15th harmonic loses
@@ -202,8 +201,7 @@ a stiffness profile (measured B on violas) scaled by String stiffness (default 0
 
 The `cello` is the same with a cello's profile: C2 G2 D3 A3 on a 0.69 m string (impedances A 0.527, D 0.666,
 G 0.961, C 1.606 kg/s), body modes ~0.38x a violin's, a minor third under the hand at the nut, string stiffness from the
-Iowa cello's plucked notes (B 6e-5 .. 3.5e-4, A to C). Defaults: Bow force 1.9 N on the D string (clean 1-3 N, raucous
-at 4.5), Output gain -31 dB. Hosts apply `docs/sounds/bodies/cello-iowa3` (the `cello` patch).
+Iowa cello's plucked notes (B 6e-5 .. 3.5e-4, A to C). Defaults: see [PARAMETERS.md](PARAMETERS.md). Hosts apply `docs/sounds/bodies/cello-wood` (the `cello` patch).
 `pf_violin_swap(self, score)` (all four bowed instruments) brings in an edited score at the current time, the strings
 sounding on (SQTracker's live editing).
 

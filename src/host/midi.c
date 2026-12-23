@@ -106,6 +106,7 @@ static void parse_track(raw_list *L, const unsigned char *body, unsigned long le
         if (b & 0x80) { status = b; d0 = rd_u8(&r); }  /* new status */
         else          { d0 = b; }                       /* running status */
 
+        d0 &= 0x7f;   /* data bytes have 7 bits; a damaged file may not */
         switch (status & 0xf0) {
         case 0x80:                                       /* note off */
             d1 = rd_u8(&r);

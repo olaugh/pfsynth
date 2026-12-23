@@ -87,7 +87,8 @@ void pf_fiddle_bow(pf_fiddle *f, int k, double speed, double force, double conta
 
 static double rd(const float *d, int cur, double delay)  /* 4-point Lagrange read, `delay` samples back */
 {
-    if (delay < 1.5) delay = 1.5; if (delay > PF_FIDDLE_DELAY - 3) delay = PF_FIDDLE_DELAY - 3;
+    if (delay < 2) delay = 2;   /* less would read the slot not written yet, a whole buffer old: high notes near the bridge blew up */
+    if (delay > PF_FIDDLE_DELAY - 3) delay = PF_FIDDLE_DELAY - 3;
     int n = (int)delay; double x = delay - n;
     double y0 = d[(cur - n + 1) & (PF_FIDDLE_DELAY - 1)], y1 = d[(cur - n) & (PF_FIDDLE_DELAY - 1)];
     double y2 = d[(cur - n - 1) & (PF_FIDDLE_DELAY - 1)], y3 = d[(cur - n - 2) & (PF_FIDDLE_DELAY - 1)];
@@ -167,7 +168,7 @@ void pf_fiddle_process(pf_fiddle *f, float *out, int frames)
         rest[k] = s->idle > .15 * f->sr && fabs(s->thz - s->hz) < 1e-7 * s->hz && fabs(s->tbeta - s->beta) < 1e-7; if (!rest[k]) continue;
         if (s->idle - frames <= .15 * f->sr) { memset(s->tnut, 0, sizeof s->tnut); memset(s->tbridge, 0, sizeof s->tbridge); memset(s->tm12, 0, sizeof s->tm12); memset(s->tm21, 0, sizeof s->tm21); s->tzn = s->tzb = 0; }
         double an = s->ano >= 0 ? s->ano : f->an, ab = s->abo >= 0 ? s->abo : f->ab, N = f->sr / s->hz - (an / (1 - an) + ab / (1 - ab)); if (s->disp_m) N -= s->disp_d; if (s->ra > 0) N -= 2 * s->ra / (1 - s->ra);
-        if (!(f->width > 0)) { T1[k] = tapof(s->beta * N, 1.5, PF_FIDDLE_DELAY - 3, PF_FIDDLE_DELAY - 1); T2[k] = tapof(N - s->beta * N, 1.5, PF_FIDDLE_DELAY - 3, PF_FIDDLE_DELAY - 1); s->hold = 1; continue; }
+        if (!(f->width > 0)) { T1[k] = tapof(s->beta * N, 2, PF_FIDDLE_DELAY - 3, PF_FIDDLE_DELAY - 1); T2[k] = tapof(N - s->beta * N, 2, PF_FIDDLE_DELAY - 3, PF_FIDDLE_DELAY - 1); s->hold = 1; continue; }
         double wN = f->width / (.328 * FO[k] / s->hz) * N * .5; if (wN > 58) wN = 58; if (wN < 2) wN = 2; double db = s->beta * N - wN; if (db < 3) db = 3;
         T1[k] = tapof(db, 2, PF_FIDDLE_DELAY - 3, PF_FIDDLE_DELAY - 1); T2[k] = tapof(N - db - 2 * wN, 2, PF_FIDDLE_DELAY - 3, PF_FIDDLE_DELAY - 1); T3[k] = tapof(wN, 2, 60, 63);
     }
@@ -267,7 +268,7 @@ void pf_fiddle_process(pf_fiddle *f, float *out, int frames)
             s->nut[f->cursor] = (float)(-gn * zno); s->bridge[f->cursor] = (float)(f->nmodes ? -zbo : -gb * zbo);   /* resonant: the junction below adds the bridge's motion */
             if (f->couple || f->nmodes) { wz[k] = s->Z * zbo; wsum += wz[k]; }
             if (f->rock) {                                /* a rocking bridge: each string's lever arm on the body, below and above the hill */
-                double ys = 2 * s->Z * out_b; 
+                double ys = 2 * s->Z * out_b;
 #ifdef PF_FAST
                 f->yl[k] += rockc * (ys - f->yl[k]);
 #else

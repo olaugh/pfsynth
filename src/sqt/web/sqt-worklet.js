@@ -3,7 +3,7 @@
 class SqtProcessor extends AudioWorkletProcessor {
   constructor() {
     super(); this.ex = null; this.blocks = 0; this.busy = 0; this.frames = 0;
-    this.port.onmessage = (e) => this.onMessage(e.data);
+    this.port.onmessage = (e) => this.onMessage(e.data).catch((err) => { this.port.postMessage({ type: this.ex ? 'error' : 'failed', text: String(err.message || err) }); });
   }
   bytesIn(u8) { const p = this.ex.sqtw_alloc(u8.length + 1), m = new Uint8Array(this.ex.memory.buffer, p, u8.length + 1); m.set(u8); m[u8.length] = 0; return p; }
   async onMessage(m) {

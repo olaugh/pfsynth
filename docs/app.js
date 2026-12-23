@@ -1,7 +1,7 @@
 // pfsynth web demo: WebAssembly piano model in an AudioWorklet + Verovio score following
 // over nASAP note alignments.  Static page, no build step (see README.md).
 'use strict';
-const BUILD = '20261223a';   // bump with index.html's ?v= so GitHub Pages' 10-minute cache doesn't serve a stale script
+const BUILD = '20261223b';   // bump with index.html's ?v= so GitHub Pages' 10-minute cache doesn't serve a stale script
 const OPT = { TONE:0, ATTACK:1, PEDAL_MODE:2, UNA_CORDA:3, GAIN_DB:4, BODY_DB:5, KNOCK_DB:6, NOISE_DB:7, LIMITER:8,
   RESONANCE:9, RESONANCE_DB:10, RES_COUPLING:11, RES_SKIRT:12, RES_SUSTAIN:13, RES_TILT:14, RES_T60:15, TREBLE_DB:16, TOP_KNOCK_T60:17, TOP_KNOCK_DB:18, VOICE:19 };
 // Fallback defaults (the wasm module's pfw_default() is the source of truth and replaces these once the audio engine starts).
@@ -115,7 +115,7 @@ async function selectPiece(p) {
       await ensureAudio(); if (token !== state.token) return; sendLoad(); return;
     }
     const [midi, xml, tsv] = await Promise.all([
-      fetch(`pieces/${p.id}/perf.mid`).then(r => r.arrayBuffer()),
+      fetch(`pieces/${p.id}/perf.mid`).then(r => { if (!r.ok) throw new Error('the performance ' + r.status); return r.arrayBuffer(); }),
       fetchGz(`pieces/${p.id}/score.musicxml.gz`), fetchGz(`pieces/${p.id}/align.tsv.gz`)]);
     if (token !== state.token) return;
     state.pendingLoad = midi; state.pendingLoadToken = token; state.align = parseAlign(tsv);
@@ -153,10 +153,11 @@ async function ensureAudio() {
     const node = new AudioWorkletNode(ctx, 'pfsynth', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
     node.connect(ctx.destination); state.node = node;
     node.port.onmessage = (e) => onWorklet(e.data);
-    const bytes = await (await fetch('pfsynth.wasm?v=' + BUILD)).arrayBuffer();
+    const r = await fetch('pfsynth.wasm?v=' + BUILD); if (!r.ok) throw new Error(`the synthesizer could not be downloaded (${r.status})`); const bytes = await r.arrayBuffer();
     node.port.postMessage({ type: 'wasm', bytes }, [bytes]);
-    await new Promise(res => { state.resolveReady = res; });
+    await new Promise((res, rej) => { state.resolveReady = res; state.rejectReady = rej; });
   })();
+  state.readyPromise.catch(() => { if (state.audio === ctx) { ctx.close(); state.audio = state.node = null; state.ready = false; } });   // the next click tries again
   return state.readyPromise;
 }
 function onWorklet(m) {
@@ -176,7 +177,7 @@ function onWorklet(m) {
     case 'status': state.lastStatus = m; state.wasmBytes = m.wasmBytes; anchorClock(m); updateKeys(m.keys); if (document.hidden) follow(m.time); $('#voices').textContent = m.active; break;
     case 'ended': state.playing = false; $('#play').textContent = 'Play'; break;
     case 'log': console.log('[pfsynth]', m.text); break;
-    case 'error': setStatus(m.text, true); break;
+    case 'error': setStatus(m.text, true); if (m.fatal && state.rejectReady) state.rejectReady(new Error(m.text)); break;
   }
 }
 function play() { if (!state.ready || !state.events) return; state.audio.resume(); state.node.port.postMessage({ type: 'play' }); state.playing = true; $('#play').textContent = 'Pause'; }

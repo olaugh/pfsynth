@@ -42,7 +42,7 @@
 #define LIVE_WET .5
 #endif
 #ifndef SIDE_EQ
-#define SIDE_EQ ((const double[3][3]){{450, 1.0, 3.2}, {6200, .6, -2.25}, {15000, 1.5, 4}})   /* pass 2: the 6.2 kHz cut halved (-4.5 -> -2.25; the listener preferred col legno before round 3: its only difference was this cut). {frequency Hz, Q, gain dB}: held-out side - recordings' side within +-1.7 dB from 200 Hz to 8 kHz (was -2.6..+5.1) */
+#define SIDE_EQ ((const double[3][3]){{450, 1.0, 3.2}, {6200, .6, -2.25}, {15000, 1.5, 4}})   /* pass 2: the 6.2 kHz cut halved (-4.5 -> -2.25). {frequency Hz, Q, gain dB}: held-out side - recordings' side within +-1.7 dB from 200 Hz to 8 kHz (was -2.6..+5.1) */
 #endif
 #endif
 #ifndef HALL_WET
@@ -166,7 +166,7 @@ typedef struct {
 
 struct sqt_engine {
     double sr; eplayer pl[SQT_PLAYERS];
-    convir *bodies[SQT_NINST], *body2;   /* body2: the second violin's, the same wood VIOLIN2_SIZE larger (blind trial 2026-12-23) */
+    convir *bodies[SQT_NINST], *body2;   /* body2: the second violin's, the same wood VIOLIN2_SIZE larger */
     float *body_raw[SQT_NINST]; int body_n[SQT_NINST];
     sqt_part part[2][SQT_PLAYERS]; sqt_timeline tl[2]; int cur;
     int playing, mode, pattern, overflow; long pos, end; float fade; int stopping;
@@ -300,7 +300,7 @@ static void ensemble_player(eplayer *pl, double dynk, int seat, int intonation)
                                                                        * louder than that ratio looks): -14 dB. The cello is nearer (19 / 17 vs 8 / 9): -22. The bass: none fitted. */
     double val[14] = {1, dynk > 0 ? 1 : 2, intonation ? INTON_SD : 0, intonation ? INTON_DRIFT : 0, seat, NOISE_DB[pl->inst >= 0 && pl->inst < SQT_NINST ? pl->inst : 0] + (NOISE_DB[pl->inst >= 0 && pl->inst < SQT_NINST ? pl->inst : 0] > -59 ? NOISE_ADD : 0), DYN_BRIGHT, .35, .8, PURE_BLEND, -9, ENS_PONT_C, ENS_PONT_F, ENS_VIB_RATE};   /* the last three: vibrato 5.4 Hz (K.421 stems: 5.4 Hz, the model's 5.8 measured 5.7-5.9), sul ponticello at 0.035 of the string and force 1.0: the 3-12 kHz band +5 dB over ordinary bowing as in Op. 131 and Janacek 1 (the old 0.026 / 0.7 gave +10-11) */
     for (int i = 0; i < 14; i++) { int k = param_find(pl->in, NAMES[i].name); if (k >= 0) pl->in->set(pl->mem, k, val[i]); }
-    /* Accepted blind viola trial, 2026-10-04: retain the viola body/profile;
+    /* Retain the viola body/profile;
      * selected bow/string qualities halfway toward the violin. Song overrides win. */
     if (pl->inst == SQT_I_VIOLA) {
         static const char *names[] = {"Brightness", "Friction speed", "Bow width", "Force brightness", "Torsion"};
@@ -308,13 +308,13 @@ static void ensemble_player(eplayer *pl, double dynk, int seat, int intonation)
         for (int i = 0; i < 5; i++) { int k = param_find(pl->in, names[i]); if (k >= 0) pl->in->set(pl->mem, k, values[i]); }
     }
     /* Bass preferences, 2026-10-04 Pacific: gentler starts and string loss
-     * won their separate blind comparisons. Keep these ensemble-only. */
+     * were chosen by listening. Keep these ensemble-only. */
     if (pl->inst == SQT_I_BASS) {
         static const char *names[] = {"Bite", "Starting force", "Attack", "Loss law"};
         static const double values[] = {.35, .35, 55, .15};
         for (int i = 0; i < 4; i++) { int k = param_find(pl->in, names[i]); if (k >= 0) pl->in->set(pl->mem, k, values[i]); }
     }
-    /* Violin blind trial, 2026-12-23: hiss that thins as the note gets louder (Bow noise -24 here, and its law; TU Berlin's violin is 10-28 dB
+    /* Hiss that thins as the note gets louder (Bow noise -24 here, and its law; TU Berlin's violin is 10-28 dB
      * cleaner at ff than at pp), a wider dynamic brightness, with the softer body violin-cc-quartet3. */
     if (pl->inst == SQT_I_VIOLIN) {
         static const char *names[] = {"Bow noise law", "Dynamic brightness"}; static const double values[] = {8, 6};
@@ -331,7 +331,7 @@ static void ensemble_player(eplayer *pl, double dynk, int seat, int intonation)
 static double section_trim_db(const sqt_song *s)
 {
     static const double L[SQT_NINST] = {-37.3, -38.9, -46.7, -33.4};   /* pass 2 (2026-10-04, refit viola / cello; solved for both): the four-viola Debussy
-                                                                       * played 4.6 dB under its quartet original, the four-cello Emperor 4 dB over; now each at its original's loudness (the listener preferred the louder four violas) */
+                                                                       * played 4.6 dB under its quartet original, the four-cello Emperor 4 dB over; now each at its original's loudness */
     double ps = 0, pr = 0, ref[SQT_PLAYERS] = {L[SQT_I_VIOLIN], L[SQT_I_VIOLIN], L[SQT_I_VIOLA], L[SQT_I_CELLO]};
     for (int p = 0; p < SQT_PLAYERS; p++) { int i = s->player[p].instrument; ps += pow(10, L[i >= 0 && i < SQT_NINST ? i : 0] / 10); pr += pow(10, ref[p] / 10); }
     double d = 10 * log10(pr / ps); return d < -6 ? -6 : d > 18 ? 18 : d;
@@ -393,7 +393,7 @@ void sqt_engine_play(sqt_engine *e, const sqt_song *s, int mode, int pattern, in
         conv_reset(&pl->body); pl->peak = 0; pl->idle = 0; pl->quiet = 0;
     }
     e->cur = b; e->pos = (long)(t0 * e->sr); e->end = (long)(e->tl[b].duration * e->sr);
-    pf_reverb_reset(&e->rev); e->playing = 1; e->stopping = 0; e->fade = 1;
+    pf_reverb_reset(&e->rev); memset(e->sz, 0, sizeof e->sz); e->playing = 1; e->stopping = 0; e->fade = 1;
 }
 
 void sqt_engine_stop(sqt_engine *e) { if (e->playing) e->stopping = 1; }
@@ -471,7 +471,8 @@ void sqt_engine_render(sqt_engine *e, float *out, int frames)
                 pl->in->seek(pl->mem, t); conv_reset(&pl->body); pl->idle = 0; pl->quiet = 0;
             }
             pl->in->render(pl->mem, e->tmp, 0, len);
-            float mx = 0; for (int i = 0; i < len; i++) if (fabsf(e->tmp[i]) > mx) mx = fabsf(e->tmp[i]);
+            float mx = 0; int bad = 0; for (int i = 0; i < len; i++) { float a = fabsf(e->tmp[i]); if (!(a < 1e6f)) bad = 1; else if (a > mx) mx = a; }
+            if (bad) { memset(e->tmp, 0, sizeof(float) * len); conv_reset(&pl->body); pl->on = 0; pl->inst = -1; mx = 0; }   /* a voice that blew up falls silent; the next play builds it anew */
             pl->quiet = mx < 1e-6f ? pl->quiet + len : 0;  /* -120 dB re full scale before the makeup (the strings' output is hot) */
             if (!e->hq && (!pl->on || (pl->quiet > e->sr / 2 && !note_near(sc, t, .1)))) { pl->idle = 1; conv_reset(&pl->body); }
             for (int i = 0; i < len; i++) {

@@ -58,9 +58,8 @@ int EXPORT(pfw_midi_capacity)(void){return MIDI_MAX;}
 /* Parse the SMF in the MIDI buffer (len bytes) and load it; returns the event count or -1. */
 int EXPORT(pfw_load)(int len)
 {
-    if(loaded){pf_midi_free(&song);loaded=0;}
-    if(len<=0||len>MIDI_MAX||pf_midi_parse(&song,midibuf,len))return -1;
-    loaded=1;pf_player_load(&player,song.ev,song.n,song.duration);return song.n;
+    static pf_song next;if(len<=0||len>MIDI_MAX||pf_midi_parse(&next,midibuf,len))return -1;   /* the old song plays on */
+    if(loaded)pf_midi_free(&song);song=next;loaded=1;pf_player_load(&player,song.ev,song.n,song.duration);return song.n;
 }
 const pf_midi_event *EXPORT(pfw_events)(void){return loaded?song.ev:0;}
 int EXPORT(pfw_event_size)(void){return (int)sizeof(pf_midi_event);}

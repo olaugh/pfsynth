@@ -4,7 +4,7 @@
 CC      := clang
 CSTD    := -std=c11
 WARN    := -Wall -Wextra
-CFLAGS  := $(CSTD) $(WARN) -Isrc -O2
+CFLAGS  := $(CSTD) $(WARN) -D_DEFAULT_SOURCE -Isrc -O2
 LDLIBS  := -lm
 
 # Offline render harness (dependency-free).
@@ -116,8 +116,8 @@ SQT_CORE := src/sqt/sqt_song.c src/sqt/sqt_compile.c src/sqt/sqt_engine.c src/sq
             src/host/pf_violin.c src/core/pf_fiddle.c src/core/pf_reverb.c
 SQT_UI   := src/sqt/sqt_font.c src/sqt/sqt_ui.c
 SQT_HDRS := $(wildcard src/sqt/*.h) src/sqt/sqt_font_spleen.inc src/host/pf_instrument.h src/host/pf_score.h
-SDL3_CFLAGS := $(shell /opt/homebrew/bin/pkg-config --cflags sdl3 2>/dev/null)
-SDL3_LIBS   := $(shell /opt/homebrew/bin/pkg-config --libs sdl3 2>/dev/null)
+SDL3_CFLAGS := $(shell PATH="$$PATH:/opt/homebrew/bin:/usr/local/bin" pkg-config --cflags sdl3 2>/dev/null)
+SDL3_LIBS   := $(shell PATH="$$PATH:/opt/homebrew/bin:/usr/local/bin" pkg-config --libs sdl3 2>/dev/null)
 .PHONY: sqtracker sqt-render sqt-shot sqt-web
 sqtracker: $(BUILD)/sqtracker
 sqt-render: $(BUILD)/sqtracker-render
@@ -139,5 +139,8 @@ PFI_SRC := src/host/pf_instrument.c src/host/pf_piano_instrument.c src/host/pf_g
 demos:
 	bash tools/build_demos.sh
 example: $(BUILD)/render_notes
+parameters: | $(BUILD)
+	$(CC) -O1 -std=c99 -Wall tools/list_params.c $(PFI_SRC) -o $(BUILD)/list_params -lm && $(BUILD)/list_params > PARAMETERS.md
+.DEFAULT_GOAL := example
 $(BUILD)/render_notes: examples/render_notes.c $(PFI_SRC) | $(BUILD)
 	$(CC) -O2 -std=c99 -Wall examples/render_notes.c $(PFI_SRC) -o $@ -lm

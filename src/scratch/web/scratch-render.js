@@ -1,0 +1,7 @@
+// WAV export: the pattern played over a few times, 24-bit 48 kHz.
+import { Engine, wasmImports } from './scratch-engine.js?v=@V@';
+onmessage = async ({ data: m }) => { try {
+  const { instance } = await WebAssembly.instantiate(m.bytes, wasmImports), sr = 48000, e = new Engine(instance.exports, sr); e.song(m.s); e.sound(m.sound.l, m.sound.r, m.sound.sr); e.beat = m.beat; e.play(true); const n = Math.round(m.loops * m.s.beats * 60 / m.s.bpm * sr), tail = Math.round(1.5 * sr), N = n + tail, o = new Uint8Array(44 + 6 * N), d = new DataView(o.buffer), w = (p, t) => [...t].forEach((c, i) => { o[p + i] = c.charCodeAt(0); });
+  w(0, 'RIFF'); d.setUint32(4, 36 + 6 * N, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 2, true); d.setUint32(24, sr, true); d.setUint32(28, sr * 6, true); d.setUint16(32, 6, true); d.setUint16(34, 24, true); w(36, 'data'); d.setUint32(40, 6 * N, true);
+  let p = 44; for (let i = 0; i < N;) { if (i === n) { e.on = false; e.spin = 0; e.vel = 0; e.hold = e.x.sw_pos(); e.fader = 0; } const k = Math.min(256, (i < n ? n : N) - i), [l, r] = e.run(k); for (let j = 0; j < k; j++) for (const v of [l[j], r[j]]) { const q = Math.round(v * 8388607); o[p++] = q & 255; o[p++] = (q >> 8) & 255; o[p++] = (q >> 16) & 255; } i += k; } postMessage({ wav: o, sec: N / sr }, [o.buffer]);
+} catch (e) { postMessage({ error: String(e.message || e) }); } };

@@ -3,16 +3,22 @@ import { EXAMPLES, PATCHES } from './examples.js';
 const KIND = { piano: 0, guitar: 1, bass: 1, violin: 2, viola: 3, cello: 4, doublebass: 5 }, NOTE = 48, BEND = 16;
 const TUNING = { guitar: [64, 59, 55, 50, 45, 40], bass: [43, 38, 33, 28], doublebass: [43, 38, 33, 28], violin: [76, 69, 62, 55], viola: [69, 62, 55, 48], cello: [57, 50, 43, 36] };
 let ex = null; const bodies = {}, gains = {};
+async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error(`could not load ${url} (${r.status})`); return r.arrayBuffer(); }
 async function engine() {
   if (ex) return ex; const wasi = new Proxy({}, { get: () => () => 0 });
-  const { instance } = await WebAssembly.instantiate(await (await fetch('../pfi.wasm')).arrayBuffer(), { wasi_snapshot_preview1: wasi });
+  const { instance } = await WebAssembly.instantiate(await get('../pfi.wasm'), { wasi_snapshot_preview1: wasi });
   ex = instance.exports; ex._initialize?.(); return ex;
 }
 const cstr = (p) => { const u = new Uint8Array(ex.memory.buffer); let s = ''; while (u[p]) s += String.fromCharCode(u[p++]); return s; };
-async function body(id) {
-  if (bodies[id]) return bodies[id]; const b = await (await fetch(`bodies/${id}.wav`)).arrayBuffer(), d = new DataView(b); let o = 12, x = null, f = 3;
+async function body(id, sr) {                            // the 44.1 kHz response at the sample rate in use
+  const at = id + '@' + sr; if (bodies[at]) return bodies[at]; const b = await get(`bodies/${id}.wav`), d = new DataView(b); let o = 12, x = null, f = 3;
   while (o < d.byteLength) { const t = d.getUint32(o), n = d.getUint32(o + 4, true); if (t === 0x666d7420) f = d.getUint16(o + 8, true); if (t === 0x64617461) x = f === 3 ? new Float32Array(b.slice(o + 8, o + 8 + n)) : Float32Array.from(new Int16Array(b.slice(o + 8, o + 8 + n)), (v) => v / 32768); o += 8 + n + (n & 1); }
-  let e = 0; for (const v of x) e += v * v; e = 1 / Math.sqrt(e || 1); return (bodies[id] = x.map((v) => v * e));
+  let e = 0; for (const v of x) e += v * v; e = 1 / Math.sqrt(e || 1); return (bodies[at] = resample(x.map((v) => v * e), 44100, sr));
+}
+function resample(x, from, to) {                         // windowed sinc, keeping the filter's gain (a response is per sample, hence from / to)
+  if (from === to) return x; const c = Math.min(1, to / from), H = Math.ceil(32 / c), n = Math.ceil((x.length + 2 * H) * to / from), y = new Float32Array(n);   // starts H samples (about 1 ms) early: the kernel rings before the first sample
+  for (let i = 0; i < n; i++) { const t = i * from / to - H, a = Math.max(0, Math.ceil(t - H)), b = Math.min(x.length - 1, Math.floor(t + H)); let s = 0; for (let j = a; j <= b; j++) { const d = (t - j) * c, w = .5 + .5 * Math.cos(Math.PI * (t - j) / H); s += x[j] * w * (Math.abs(d) < 1e-9 ? 1 : Math.sin(Math.PI * d) / (Math.PI * d)); } y[i] = s * c * from / to; }
+  return y;
 }
 async function renderPart(part, sr, duration) {          // -> mono
   await engine(); if (ex.pfiw_init(KIND[part.instrument], sr)) throw new Error('the instrument did not start');
@@ -30,7 +36,7 @@ async function renderPart(part, sr, duration) {          // -> mono
   if (ex.pfiw_load(part.notes.length, ctl.length, nb, tu.length, duration)) throw new Error('the phrase did not load');
   const n = Math.ceil(duration * sr); let y = new Float32Array(n);
   for (let i = 0; i < n; i += 4096) { const m = Math.min(4096, n - i); ex.pfiw_render(m); const l = new Float32Array(ex.memory.buffer, ex.pfiw_left(), m), r = new Float32Array(ex.memory.buffer, ex.pfiw_right(), m); for (let k = 0; k < m; k++) y[i + k] = (l[k] + r[k]) / 2; }
-  if (patch.body) y = convolve(y, await body(patch.body)).subarray(0, n);
+  if (patch.body) y = convolve(y, await body(patch.body, sr)).subarray(0, n);
   return y;
 }
 const level = (y) => { let e = 0, k = 0; for (const v of y) if (Math.abs(v) > 1e-5) { e += v * v; k++; } return .1 / Math.sqrt(e / Math.max(1, k) || 1); };

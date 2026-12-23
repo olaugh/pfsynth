@@ -353,7 +353,7 @@ static int cell_parse(const char *t, int key, int flats, int width, int strings,
         if (n && n != SQT_OFF && L != sqt_spell_letter(n, 0, key, flats)) sqt_cell_set_spell(c, v, L + 1); }   /* the default spelling stays 0 */
     if (strings) for (int v = 0; v < SQT_VOICES; v++) { char ch = t[3 * (width + 1) + v]; if (ch >= '1' && ch <= '4') sqt_cell_set_string(c, v, ch - '0'); else if (ch != '.') return -1; }
     const char *q = t + base;
-    const char *b = strchr(BOW_CH, q[0]); if (!b || !q[0]) return -1; c->bow = (unsigned char)(b - BOW_CH);
+    const char *b = memchr(BOW_CH, q[0], sizeof BOW_CH); if (!b || !q[0]) return -1; c->bow = (unsigned char)(b - BOW_CH);
     char d[4] = {0}; for (int i = 0; i < 3 && q[2 + i] != '.'; i++) d[i] = q[2 + i];
     c->dyn = 0; if (d[0]) { int k; for (k = 1; k < SQT_NDYN && strcmp(SQT_DYN_NAMES[k], d); k++) {} if (k == SQT_NDYN) return -1; c->dyn = (unsigned char)k; }
     const char *a1 = memchr(A1_CH, q[6], SQT_NA1), *a2 = memchr(A2_CH, q[7], SQT_NA2); if (!a1 || !a2) return -1;
@@ -428,6 +428,7 @@ static void rest_of(const char *p, char *out, int cap)       /* the rest of a li
     if (n >= cap) n = cap - 1; memcpy(out, p, (size_t)n); out[n] = 0;
 }
 
+static double num(const char *p, double lo, double hi, double def) { double v = atof(p); return v != v ? def : v < lo ? lo : v > hi ? hi : v; }   /* a damaged file may say nan */
 int sqt_song_load(sqt_song *s, const char *text, char *err, int errcap)
 {
     static sqt_song tmp; sqt_song *t = &tmp; sqt_song_init(t); t->n_pat = 0; t->n_order = 0;
@@ -487,14 +488,14 @@ int sqt_song_load(sqt_song *s, const char *text, char *err, int errcap)
         }
         if (!strcmp(w, "title")) rest_of(L + 5, t->title, sizeof t->title);
         else if (!strcmp(w, "author")) rest_of(L + 6, t->author, sizeof t->author);
-        else if (!strcmp(w, "bpm")) t->bpm = atof(L + 3);
+        else if (!strcmp(w, "bpm")) t->bpm = num(L + 3, 0, 1000, 96);
         else if (!strcmp(w, "lpb")) t->lpb = atoi(L + 3);
-        else if (!strcmp(w, "reverb")) t->reverb = atof(L + 6);
-        else if (!strcmp(w, "dynrange")) { t->dynk = atof(L + 8); if (t->dynk < 0 || t->dynk > .5) t->dynk = 0; }
-        else if (!strcmp(w, "a4")) { t->a4 = atof(L + 2); if (t->a4 < 400 || t->a4 > 480) t->a4 = 440; }
+        else if (!strcmp(w, "reverb")) t->reverb = num(L + 6, 0, 1, .3);
+        else if (!strcmp(w, "dynrange")) { t->dynk = num(L + 8, 0, .5, 0); if (t->dynk < 0 || t->dynk > .5) t->dynk = 0; }
+        else if (!strcmp(w, "a4")) { t->a4 = num(L + 2, 400, 480, 440); if (t->a4 < 400 || t->a4 > 480) t->a4 = 440; }
         else if (!strcmp(w, "tune")) {
             int i = 0; double c[4] = {0, 0, 0, 0}; if (sscanf(L, "tune %d %lf %lf %lf %lf", &i, c, c + 1, c + 2, c + 3) >= 2 && i >= 1 && i <= SQT_PLAYERS)
-                for (int k = 0; k < 4; k++) t->player[i - 1].tune[k] = c[k] < -50 ? -50 : c[k] > 50 ? 50 : c[k];
+                for (int k = 0; k < 4; k++) t->player[i - 1].tune[k] = c[k] != c[k] ? 0 : c[k] < -50 ? -50 : c[k] > 50 ? 50 : c[k];
         }
         else if (!strcmp(w, "restart")) t->restart = atoi(L + 7);
         else if (!strcmp(w, "spelling")) t->flats = strstr(L, "flat") != 0;
@@ -509,8 +510,8 @@ int sqt_song_load(sqt_song *s, const char *text, char *err, int errcap)
             while (sscanf(q, " %15s%n", key, &n) == 1) {
                 q += n;
                 if (!strcmp(key, "name")) { rest_of(q, pl->name, sizeof pl->name); break; }
-                double v; if (sscanf(q, " %lf%n", &v, &n) != 1) break; q += n;
-                if (!strcmp(key, "vol")) pl->volume_db = v; else if (!strcmp(key, "pan")) pl->pan = v; else if (!strcmp(key, "hum")) pl->humanize = v;
+                double v; if (sscanf(q, " %lf%n", &v, &n) != 1) break; q += n; if (!(v > -1e6 && v < 1e6)) continue;
+                if (!strcmp(key, "vol")) pl->volume_db = v < -60 ? -60 : v > 24 ? 24 : v; else if (!strcmp(key, "pan")) pl->pan = v; else if (!strcmp(key, "hum")) pl->humanize = v;
                 else if (!strcmp(key, "show")) pl->voices_shown = (int)v; else if (!strcmp(key, "body")) pl->body = (int)v;
                 else if (!strcmp(key, "mute")) pl->mute = (int)v; else if (!strcmp(key, "solo")) pl->solo = (int)v;
             }
@@ -520,7 +521,7 @@ int sqt_song_load(sqt_song *s, const char *text, char *err, int errcap)
             int i = 0, off = 0; if (sscanf(L, "set %d%n", &i, &off) < 1 || i < 1 || i > SQT_PLAYERS) continue;
             const char *eq = strrchr(L, '='); if (!eq) continue;
             char nm[40]; const char *a = L + off; while (*a == ' ') a++; int n = (int)(eq - a); while (n > 0 && a[n - 1] == ' ') n--;
-            if (n >= (int)sizeof nm) n = sizeof nm - 1; memcpy(nm, a, (size_t)n); nm[n] = 0; sqt_override_set(&t->player[i - 1], nm, atof(eq + 1));
+            if (n >= (int)sizeof nm) n = sizeof nm - 1; memcpy(nm, a, (size_t)n); nm[n] = 0; double v = atof(eq + 1); if (v > -1e6 && v < 1e6) sqt_override_set(&t->player[i - 1], nm, v);
         }
         else if (!strcmp(w, "order")) {
             const char *q = L + 5; int v, n; t->n_order = 0;
@@ -536,7 +537,7 @@ int sqt_song_load(sqt_song *s, const char *text, char *err, int errcap)
                 else if (sscanf(L + off, " meter %d%n", &v, &off2) == 1) { pmeter = v; pden = 4; off += off2; } else break;
             }
             if (k < -7 || k > 7) k = 0; if (plpb < 0 || plpb > 48) plpb = 0; pkey = k;
-            sqt_pattern_clear(&t->pat[i], rows); t->pat[i].key = (signed char)k; t->pat[i].lpb = (unsigned char)plpb; t->pat[i].meter = (unsigned char)(pmeter > 0 && pmeter <= 32 ? pmeter : 0); t->pat[i].mden = (unsigned char)(pden == 2 || pden == 8 || pden == 16 ? pden : 4); rest_of(L + off, t->pat[i].name, sizeof t->pat[i].name);
+            sqt_pattern_clear(&t->pat[i], rows < 1 ? 1 : rows); t->pat[i].key = (signed char)k; t->pat[i].lpb = (unsigned char)plpb; t->pat[i].meter = (unsigned char)(pmeter > 0 && pmeter <= 32 ? pmeter : 0); t->pat[i].mden = (unsigned char)(pden == 2 || pden == 8 || pden == 16 ? pden : 4); rest_of(L + off, t->pat[i].name, sizeof t->pat[i].name);
             if (i + 1 > t->n_pat) t->n_pat = i + 1; pat = i; prow = 0;
         }
     }

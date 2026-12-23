@@ -1446,7 +1446,7 @@ void sqt_ui_key(sqt_ui *u, int key, int ch, int mods)
         case 'r': if (u->h.render && u->progress < 0) u->h.render(u->h.ctx, u->s); return;
         case 't': begin_text(u, u->s->title, sizeof u->s->title); return;
         case 'f': u->follow = !u->follow; say(u, "follow playback %s", u->follow ? "on" : "off"); return;
-        case 'n': if (!u->confirm_new) { u->confirm_new = 1; say(u, "Ctrl+N again: a new empty song%s", u->dirty ? " (unsaved edits are lost)" : ""); return; }
+        case 'n': if (!u->confirm_new) { u->confirm_new = 1; say(u, "New again (or Ctrl+N): an empty song%s", u->dirty ? " (unsaved edits are lost)" : ""); return; }
                   stop(u); sqt_song_init(u->s); sqt_ui_song_loaded(u); u->file[0] = 0; changed(u); u->dirty = 0; say(u, "new song"); return;
         case 'z': undo(u); return;
         case 'l': u->count = !u->count; say(u, u->count ? "rows: number and count (1 e & a)" : "rows: number only"); return;

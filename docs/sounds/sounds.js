@@ -5,14 +5,14 @@ const GROUPS = [['Guitars', [['selmer', 'Jazz manouche guitar', 'Rhythm and lead
   ['Electric bass', [['bassfinger', 'Fingers', '', 0, 28], ['basspick', 'Pick', '', 0, 28], ['bassslap', 'Slap and pop', '', 0, 28]]],
   ['Bowed strings', [['fiddle', 'Fiddle', 'Soldier’s Joy (traditional).', 0, 60], ['etude', 'Violin techniques', 'Détaché, slurs, martelé, spiccato, tremolo, pizzicato.', 0, 60], ['pizz', 'Violin pizzicato', '', 0, 60], ['viola', 'Viola', 'Amazing Grace.', 0, 53], ['cello', 'Cello', 'Saint-Saëns, The Swan.', 0, 40], ['bassarco', 'Double bass, bowed', 'Saint-Saëns, The Elephant.', 1, 33], ['jazzbass', 'Double bass, jazz pizzicato', 'A walking line.', 1, 33]]]];
 const $ = (s) => document.querySelector(s), el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
-const worker = new Worker('worker.js?v=20261222b', { type: 'module' }), wait = new Map(), cache = new Map(); let ctx = null, seq = 0, playing = null, cur = null, low = 48, shown = 0;
+const worker = new Worker('worker.js?v=20261223b', { type: 'module' }), wait = new Map(), cache = new Map(); let ctx = null, seq = 0, playing = null, cur = null, low = 48, shown = 0;
 let cpu = null; PFPerf.mount({ el: $('#perf'), load: () => cpu, change: () => { cache.clear(); cpu = null; } });
 const say = (t) => ($('#msg').textContent = t);
 worker.onmessage = ({ data: m }) => { const w = wait.get(m.n); wait.delete(m.n); m.error ? w[1](new Error(m.error)) : w[0](m); };
 worker.onerror = (e) => say('The sound engine did not start: ' + (e.message || 'unknown error'));
 function sound(id, pitch) {
   ctx ??= new AudioContext(); ctx.resume(); const k = id + ':' + (pitch || ''); if (cache.has(k)) return cache.get(k);
-  const p = new Promise((a, b) => { const n = ++seq; wait.set(n, [a, b]); const sr = PFPerf.rate(ctx.sampleRate); worker.postMessage({ n, id, pitch, sr }); }).then((m) => { cpu = m.ms * m.sr / 1000 / m.L.length; const b = ctx.createBuffer(2, m.L.length, m.sr); b.copyToChannel(m.L, 0); b.copyToChannel(m.R, 1); return b; });
+  const p = new Promise((a, b) => { const n = ++seq; wait.set(n, [a, b]); const sr = Math.min(48000, PFPerf.rate(ctx.sampleRate)); worker.postMessage({ n, id, pitch, sr }); }).then((m) => { cpu = m.ms * m.sr / 1000 / m.L.length; const b = ctx.createBuffer(2, m.L.length, m.sr); b.copyToChannel(m.L, 0); b.copyToChannel(m.R, 1); return b; });
   p.catch(() => cache.delete(k)); cache.set(k, p); return p;
 }
 function start(buf) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.connect(g).connect(ctx.destination); s.start(); s.out = g; return s; }

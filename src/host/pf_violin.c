@@ -182,7 +182,7 @@ static const vprofile VIOLIN = {{76, 69, 62, 55}, {0, 0, 0, 0}, {.965, 1, 1.197,
 #define VIOLA_CFOLLOW .7
 #endif
 #ifndef DYNBAL_VA
-#define DYNBAL_VA 3.53  /* pass 2: 5.6 -> 3.53 (-4 dB: pizz mf 7.6 dB under arco mf; the listener preferred the four-viola Debussy before round 2 raised the viola pizz). plucked balance, round 2 (pizz mf = arco mf - 2 dB, 50 ms K-weighted peak): violin 1.3, viola 6.7 (its pizz was 18 dB under its arco), cello .13 (16 dB over), bass .62;
+#define DYNBAL_VA 3.53  /* pass 2: 5.6 -> 3.53 (-4 dB: pizz mf 7.6 dB under arco mf). plucked balance, round 2 (pizz mf = arco mf - 2 dB, 50 ms K-weighted peak): violin 1.3, viola 6.7 (its pizz was 18 dB under its arco), cello .13 (16 dB over), bass .62;
                         * 2026-10-04: viola 5.6, cello .14 keep that balance with the refitted viola / cello and their new bodies (research/strings/VIOLA_CELLO_FIT.md) */
 #endif
 static const vprofile VIOLA = {{69, 62, 55, 48}, {.215, .248, .359, .579}, {.867, 1, 1.448, 2.335}, .37, .37 / .328, .65, 0, 7, .031,
@@ -210,7 +210,7 @@ static const vprofile DOUBLEBASS = {{43, 38, 33, 28}, {1.40, 1.86, 2.49, 3.32}, 
  * at B4 than at C2 and the bass's E3 sat 10 dB down; each table is the dB to ADD at that sounding pitch (mean-preserving; research/quartets/SYNTH_FIT.md) */
 static const float TILT_VC_P[14] = {36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75}, TILT_VC_DB[14] = {-9.7f, -9.7f, -6.0f, -5.7f, -2.8f, -4.0f, -0.1f, 2.3f, 5.5f, 6.5f, 6.0f, 5.3f, 5.8f, 6.4f};
 static const float TILT_VA_P[8] = {48, 54, 60, 66, 72, 78, 84, 90}, TILT_VA_DB[8] = {3.7f, 2.5f, 0.4f, -0.7f, 0.0f, -2.0f, -4.8f, -3.1f};   /* pass 2: the viola's register balance
-                                                     * under the dynamic law toward Iowa's (70 % of the measured offsets; the listener: 'high viola still has issues') */
+                                                     * under the dynamic law toward Iowa's (70 % of the measured offsets) */
 static const float TILT_DB_P[11] = {28, 31, 34, 37, 40, 43, 46, 49, 52, 55, 58}, TILT_DB_DB[11] = {1.2f, 1.5f, 0.0f, 1.0f, -2.2f, -1.4f, -4.6f, -1.2f, -0.4f, 2.7f, 3.0f};
 static double reg_tilt_db(const vprofile *pr, double pitch)
 {
@@ -379,7 +379,7 @@ static void vc_params(void)                     /* the cello's: the violin's, wi
     VC_PARAMS[V_PIZZ_RELEASE].def = 0.1599;   /* Pizz release */
     VC_PARAMS[V_PIZZ_RING].def = 0.997;   /* Pizz ring */
     VC_PARAMS[V_PZLOSS].def = 0.1525;   /* Pizz loss law */
-    /* pass 2 (2026-10-04, the listener: the old pizz was closer to Iowa, low notes 'not very good', the top note worse): plucked notes get their own
+    /* plucked notes get their own
      * damping (fitted on an ear-oriented measure: third octaves in 0-30 / 30-100 / 100-300 / 300-700 ms after the pluck, research/strings/VIOLA_CELLO_FIT.md
      * pass 2), the wide-bow model off (it delayed low notes' Helmholtz start by ~170 ms) and the loss law on (the low notes' 2-3 kHz excess) */
     VC_PARAMS[V_PZAB].def = .03; VC_PARAMS[V_PZDAMP].def = 0; VC_PARAMS[V_PZFINGER].def = .08; VC_PARAMS[V_PIZZ_RING].def = .995; VC_PARAMS[V_PIZZ_RELEASE].def = .05; VC_PARAMS[V_PIZZ_POINT].def = .293;

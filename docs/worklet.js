@@ -5,7 +5,7 @@ class PfProcessor extends AudioWorkletProcessor {
     super();
     this.ready = false; this.playing = false; this.ex = null;
     this.blocks = 0; this.busyMs = 0; this.loadWindow = 0; this.load = 0;
-    this.port.onmessage = (e) => this.onMessage(e.data);
+    this.port.onmessage = (e) => this.onMessage(e.data).catch((err) => { this.playing = false; this.port.postMessage({ type: 'error', text: err.message, fatal: !this.ready }); });
   }
   wasiStubs() {
     const mem = () => new DataView(this.ex.memory.buffer);

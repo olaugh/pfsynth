@@ -29,6 +29,7 @@ for dp, dn, fn in os.walk(root):
         node['songs'].append({'file': (rel + '/' if rel != '.' else '') + f, 'title': title})
 json.dump(tree, open(os.path.join(root, 'index.json'), 'w'))
 PYEOF
+cp src/sqt/LICENSES.txt "$OUT/"
 cp src/sqt/bodies/*.wav src/sqt/bodies/CREDITS.md "$OUT/bodies/"
 V=$(date +%s)   # cache-busting: the page, its scripts and the wasm carry the build time
 sed -i.bak "s|src=\"sqt.js\"|src=\"sqt.js?v=$V\"|" "$OUT/index.html"
