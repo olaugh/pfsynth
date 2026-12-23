@@ -5,7 +5,7 @@ SQTracker 4
 # (> accent ^ marcato _ tenuto; * staccato v wedge) and a command with its parameter (see the help screen).
 # A row's other commands come before it: "012 + ensemble: bpm 96, key 2#, meter 3/4" (tempo, rit, fer, key, meter
 # and sub are the whole quartet's) and "012 + player 3: sord, vib 50" (a part's second, third ... command).
-title String Quartet in F major - I. Allegro moderato - Très doux. [for three cellos and double bass
+title Ravel in F - I. Allegro moderato - Très doux [three cellos and double bass]
 author Maurice Ravel
 bpm 144
 lpb 4
