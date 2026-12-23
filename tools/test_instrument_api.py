@@ -14,13 +14,13 @@ from stringlab_audition import ROOT,OUT,SR,library
 from string_gesture_audition import setup,render_guitar
 
 SOURCES=['src/host/pfi.c','src/host/pf_instrument.c','src/host/pf_piano_instrument.c','src/host/pf_guitar.c','src/host/pf_score_io.c',
-         'src/host/pfplayer.c','src/host/midi.c','src/core/pf_partial.c','src/core/pf_attack.c','src/core/pf_resonance.c','src/core/pf_pluck.c']
+         'src/host/pfplayer.c','src/host/midi.c','src/core/pf_partial.c','src/core/pf_attack.c','src/core/pf_resonance.c','src/core/pf_pluck.c','src/core/pf_amp.c','src/core/pf_fiddle.c','src/host/pf_violin.c']
 ART={'normal':0,'hammer-on':1,'pull-off':2,'slide':3,'harmonic':4,'muted':5,'tie':6}
 
 
 class Note(ct.Structure):
     _fields_=[('start',ct.c_double),('end',ct.c_double),('pitch',ct.c_float),('velocity',ct.c_float),('art_param',ct.c_float),('slide_to',ct.c_float),
-              ('bend_first',ct.c_int),('bend_count',ct.c_int),('string',ct.c_byte),('fret',ct.c_byte),('finger',ct.c_byte),('articulation',ct.c_ubyte),('reserved',ct.c_int)]
+              ('bend_first',ct.c_int),('bend_count',ct.c_int),('string',ct.c_byte),('fret',ct.c_byte),('finger',ct.c_byte),('articulation',ct.c_ubyte),('flags',ct.c_int)]
 
 
 class Score(ct.Structure):

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQTracker</title>
+<style>
+  :root { color-scheme: dark; --bg: #0b0d11; --fg: #e8e3d3; --dim: #5f6778; --accent: #e3a548; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.4 ui-monospace, Menlo, monospace; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  #view { flex: 1; min-height: 0; overflow: auto; display: flex; }
+  canvas { display: block; outline: none; cursor: default; margin: auto; flex: none; }
+  #bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 14px; padding: 3px 10px; color: #a9b0bf; font-size: 12px; }
+  #perf { display: flex; gap: 10px; } #size { display: flex; align-items: center; gap: 5px; }
+  #bar button { font: inherit; color: var(--fg); background: #171b23; border: 1px solid #2c3340; min-width: 26px; min-height: 22px; cursor: pointer; } #bar button:hover { background: #242b38; } #bar button:disabled { opacity: .4; cursor: default; }
+  #bar button[aria-pressed=true] { color: var(--bg); background: var(--accent); border-color: var(--accent); } #bar output { min-width: 42px; text-align: center; } #bar :focus-visible { outline: 2px solid var(--accent); }
+  #perf select { font: inherit; color: var(--fg); background: #171b23; border: 1px solid #2c3340; }
+  #note { text-align: center; color: #a9b0bf; font-size: 12px; padding: 3px 10px 5px; }
+  #note a { color: #a9b0bf; }
+  #note b { color: var(--accent); font-weight: normal; }
+</style>
+</head>
+<body>
+<div id="bar"><div id="size" role="group" aria-label="Screen size"><span>Size</span><button id="zout" title="Smaller (Ctrl or Cmd and -)" aria-label="Smaller">-</button><output id="zpc">100%</output><button id="zin" title="Larger (Ctrl or Cmd and +). Scroll to see the rest" aria-label="Larger">+</button><button id="zfit" title="As large as the window allows (Ctrl or Cmd and 0)">Fit window</button></div><div id="perf"></div></div>
+<div id="view"><canvas id="screen" width="640" height="480" tabindex="0" aria-label="SQTracker"></canvas></div>
+<input type="file" id="file" accept=".sqt,text/plain" hidden>
+<div id="note">SQTracker: <b>F1</b> help &middot; <b>Space</b> play &middot; <b>Esc</b> edit mode &middot; <b>F9</b> to the page's buttons and back &middot; sound starts with your first key or click &middot; songs autosave in this browser &middot; <a href="https://github.com/olaugh/pfsynth/blob/main/docs/GUIDE.md">how to use</a> &middot; <a href="../">other pages</a> &middot; <a href="LICENSES.txt">licences</a></div>
+<script src="perf.js"></script>
+<script src="sqt.js?v=1798065077"></script>
+</body>
+</html>

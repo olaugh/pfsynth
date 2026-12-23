@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>pfsynth — piano model demo with score following</title>
-<link rel="stylesheet" href="style.css?v=20260906i">
+<link rel="stylesheet" href="style.css?v=20261223b">
 </head>
 <body>
 <div id="app">
@@ -12,6 +12,7 @@
     <header>
       <h1>pf<span>synth</span></h1>
       <div class="sub">Parametric piano model, running as WebAssembly. Pick a performance; the score follows.</div>
+      <div class="sub">More: <a href="guitar/">classical guitar</a> · <a href="sounds/">all sounds</a> · <a href="sqtracker/">quartet tracker</a> · <a href="riffs/">PFRock</a> · <a href="pftracker/">PFTracker</a> · <a href="scratch/">PFScratch</a> · <a href="https://github.com/olaugh/pfsynth/blob/main/docs/GUIDE.md">how to use</a></div>
       <input id="search" type="search" placeholder="Search pieces by composer or title  ( / )" autocomplete="off">
       <div class="open"><button id="openbtn">Open MIDI…</button><span>or drop .mid files anywhere</span><input id="openfile" type="file" accept=".mid,.midi,.smf,.kar,audio/midi" multiple hidden></div>
     </header>
@@ -38,7 +39,7 @@
       <div id="meters">
         <span>Voices <b id="voices">0</b></span>
         <span class="legend">Velocity <i>pp</i><span id="vlegend"></span><i>ff</i></span>
-        <span>DSP load <span class="bar"><i id="loadbar"></i></span> <b id="loadpct">0%</b></span>
+        <span id="perf"></span>
         <span id="mem" title="memory">JS heap <b>   n/a</b> · wasm <b>   n/a</b> · DOM <b>     0</b></span>
         <span id="status"></span>
       </div>
@@ -58,6 +59,7 @@
   </footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/verovio@6.3.0/dist/verovio-toolkit-wasm.js" defer></script>
-<script src="app.js?v=20260906i" defer></script>
+<script src="perf.js?v=20261222b"></script>
+<script src="app.js?v=20261223b" defer></script>
 </body>
 </html>

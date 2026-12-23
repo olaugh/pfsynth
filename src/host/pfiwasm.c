@@ -20,14 +20,14 @@ static double arena[ARENA/8];
 static pf_note notes[MAX_NOTES];static pf_control controls[MAX_CONTROLS];static pf_bend_point bends[MAX_BENDS];
 static signed char tuning[8];static pf_score score;
 static float left[4096],right[4096];static pf_sounding sounding[16];
-static const char *ids[]={"piano","guitar"};
+static const char *ids[]={"piano","guitar","violin","viola","cello","doublebass"};
 static int ready;
 
-int EXPORT(pfiw_count)(void){return 2;}
-const char *EXPORT(pfiw_id)(int i){return i>=0&&i<2?ids[i]:"";}
+int EXPORT(pfiw_count)(void){return 6;}
+const char *EXPORT(pfiw_id)(int i){return i>=0&&i<6?ids[i]:"";}
 int EXPORT(pfiw_init)(int which,double sr)
 {
-    if(which<0||which>1||pfi_size(ids[which])>sizeof arena)return 1;
+    if(which<0||which>5||pfi_size(ids[which])>sizeof arena)return 1;
     ready=!pfi_init(arena,ids[which],sr);return !ready;
 }
 int EXPORT(pfiw_param_count)(void){return ready?pfi_param_count(arena):0;}

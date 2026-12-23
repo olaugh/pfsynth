@@ -1,0 +1,69 @@
+# PFTracker
+
+A tracker for synthesizer music: patterns of rows, up to 16 channels, 64 instruments, two effects a cell. Separate from SQTracker (the
+string-quartet tracker). It runs in the browser and from the command line. Every sound is computed: the sampler's samples too, which are
+played from a few bars of notes by this project's own rock band and string players when the song opens.
+
+```
+sh src/trk/web/build.sh && python3 -m http.server -b 127.0.0.1 -d build/pftracker 8778     # the tracker: http://127.0.0.1:8778/
+make trk-render && ./build/pftracker-render src/trk/songs/glasshouse.pft out.wav            # a song to a 24-bit WAV
+```
+
+**First steps.** Press *New*, click a sound on the right, and play the keyboard as a piano (`Z S X D C` and `Q 2 W 3 E`). With *Edit* on, notes
+land in the pattern. Space plays or stops. *Add a sound* holds the bank; every knob is saved in the song. *Help* lists all keys and effects.
+
+**The 303.** Volume 34 (hex) or more is an accent. `3xx` on a note slides into it from the one before. `Zxx` sets the filter for the step
+(80 = the knob, 20 = one octave): put a value on the first and last row, select between them and press Cmd/Ctrl+I for a sweep.
+
+**The sampler.** Its sample is a *part*: up to 128 steps for drums, guitar, bass guitar, violin, viola, cello or double bass. *Edit part* opens
+it in place of the pattern (a step grid for drums, a small tracker for the rest) and records it again as you change it. *Match tempo* speeds it up
+or down to the song, pitch and all, or by its Stretch if that is on. With *slices*, each key from C-3 up plays the next piece; *Write slices* puts
+them in order into the pattern, ready to be moved, repeated, or reversed (`E01`). *At the end: play on* lets a slice run into the next ones until
+another note cuts it. `Oxx` starts part of the way in.
+
+| Stretch | |
+|---|---|
+| cycles | repeats or skips short pieces, as samplers of the early 1990s did; *Cycle* sets the metallic ring |
+| smooth | the same with each piece placed where the waves line up |
+| cloud | overlapping grains scattered around the spot |
+| beats | every step at its own speed, the gaps filled by its tail run back and forth |
+
+`Txx` changes the stretch from the pattern: 80 as set, A0 twice as long, C0 four times.
+
+**The turntable** plays the same parts as records. Drag the record on its panel to scratch, or let *Scratch* do it: baby, cuts, chirp, transformer,
+flares, crab, tear, scribble, hydroplane (`E01` to `E0B` choose one for a note). `Hxx` puts a hand on the record: 80 holds it, A0 pushes it at its own
+speed, 60 pulls it back, 00 lets go. *Note off* shuts the fader, stops the motor or spins the record back. The dust sits in the groove, so the crackle
+moves with the record.
+
+*At the end* can loop or ping-pong (forwards and backwards by turns), from the point *Loop from* sets; pitched up, a short ping-pong loop turns
+into a flutter. A *voice* part speaks or sings one of a few syllables, stabs and sirens, all computed (`web/vox.js`).
+
+**Kill switch.** `Gxy` cuts a channel in and out: *x* ticks on, *y* ticks off, until `G00`.
+
+**Turntable.** The same recordings cut into a record: bass and treble go through the RIAA curves, so a slowed record also turns duller, and dust
+stays where it is on the record. `E01` to `E0D` play the 13 scratches. The scratching studio (`src/scratch`) uses the same deck.
+
+## Song files
+Plain text, one item a line. `inst 0D 303 Name`, then its changed knobs indented (` Cutoff 0.6`); `pattern 3 64`, then one line a filled cell:
+row, channel, note, instrument, volume, effect, effect (`12 4 E-4 01 36 Z80 ...`). Anything not written has its default.
+A sampler part is `part 1 violin Name` and its indented lines: `play snare ....X..o` for drums (X accent, x hit, o ghost), `notes 0:D-5v 12:E-5~`
+(step, notes joined by +, marks) for the others.
+
+`node tools/trk_render.mjs song.pft out.wav` renders any song from the command line, with its parts. `pftracker-render` is the engine alone and
+leaves samplers and turntables silent.
+
+## Adding an instrument
+An instrument is a *kind* in `trk_kinds.c`: a parameter table and start / slide / release / run functions. Add its voice to the union in
+`trk.h`, one line to `TRK_KINDS`, its source to the Makefile and `web/build.sh`, and a sound to `BANK` in `tools/trk_songs.py`. The file format,
+sliders and sound menu follow from the table. `src/core/pf_synth.c` (synth, drum machine) and `src/core/pf_acid.c` (303) are examples.
+`pf_sampler.c` and `pf_turntable.c` read recordings the host supplies (`pf_samples[]`).
+
+| File | |
+|---|---|
+| `trk_engine.c` | rows, ticks, effects, voices, chorus, ping-pong delay, reverb, ducking |
+| `trk_song.c` | the text format |
+| `trk_wasm.c`, `web/` | the browser build and the editor |
+| `web/parts.js`, `part-worker.js`, `part-editor.js` | the sampler's parts: text, playing them with the riff editor's and SQTracker's builds, editing |
+| `songs/` | generated by `tools/trk_songs.py`: the sound bank and three original songs |
+
+`pf_acid.c` is a C port of parts of Robin Schmidt's Open303 (MIT): keep `src/core/LICENSE-Open303.txt` with any copy.

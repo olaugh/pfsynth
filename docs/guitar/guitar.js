@@ -23,7 +23,7 @@ const hue = (velocity) => { const db = 25 * Math.log10(Math.max(velocity, 1) / 1
 async function audio() {
   if (state.ready) return state.ready;
   state.ready = (async () => {
-    const ctx = state.ctx = new AudioContext({ latencyHint: 'playback' });
+    const ctx = state.ctx = PFPerf.context({ latencyHint: 'playback' });
     if (!ctx.audioWorklet) throw new Error(`The guitar engine needs a secure context (AudioWorklet): open this page over https, or locally from http://localhost:${location.port || 80}/ rather than ${location.host}.`);
     await ctx.audioWorklet.addModule('guitar-worklet.js?v=20261008t2');
     const node = state.node = new AudioWorkletNode(ctx, 'pfguitar', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
@@ -32,7 +32,7 @@ async function audio() {
     state.master = ctx.createGain(); const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = .002; limiter.release.value = .1;
     state.master.connect(limiter).connect(ctx.destination);
-    const response = await fetch('pfguitar.wasm?v=20261008t2'); if (!response.ok) throw new Error('Could not load the guitar engine.');
+    const response = await fetch('pfguitar.wasm?v=20261223'); if (!response.ok) throw new Error('Could not load the guitar engine.');
     const bytes = await response.arrayBuffer();
     const ready = new Promise((res, rej) => { node.port.onmessage = (e) => { if (e.data.type === 'ready') res(e.data); else if(e.data.type === 'error') rej(new Error(e.data.text)); }; });
     node.port.postMessage({ type: 'wasm', bytes }, [bytes]);
@@ -75,7 +75,7 @@ async function setBody() {
     if (!state.bodyBuffers.has(id)) state.bodyBuffers.set(id, await state.ctx.decodeAudioData(await (await fetch(`bodies/${id}.wav`)).arrayBuffer()));
     if ($('#body').value !== id) return;
     const buf = state.bodyBuffers.get(id), x = buf.getChannelData(0); let e = 0; for (const v of x) e += v * v;
-    state.body.buffer = buf; state.bodyGain.gain.value = 1 / Math.sqrt(e || 1);
+    state.body.buffer = buf; state.bodyGain.gain.value = PFPerf.gain(state.ctx) / Math.sqrt(e || 1);
   }
   if (state.piece?.loadingProfiles) state.node.port.postMessage({type:'loading-enabled',count:id === state.piece.body ? state.piece.loadingProfiles.length : 0});
   route(); credits();
@@ -116,6 +116,8 @@ function roomOptions() {
 }
 
 // ---------- parameters ----------
+// nylon strings and fingertip fitted to recorded guitars (voted 2026-12-23). A piece with its own finger tones (loadingProfiles) keeps those.
+const NYLON = { 'String loss fit': 1, 'Bridge loading': 1, 'Second polarization': .3, 'Polarization detune': 1.5, 'Finger softness': 6500, 'Finger dynamics': 1.7, 'Finger preload': 30, 'Output gain': -1.9 };   // the gain keeps the old loudness
 const RELOAD = new Set(['Let strings ring', 'Harmonic touch time']);   // applied when the score is loaded
 function buildParams() {
   const box = $('#params'); box.innerHTML = ''; let group = '';
@@ -276,7 +278,6 @@ function frame() {
   const t = heard();
   if (state.playing) follow(t);
   $('#time').textContent = `${fmt(Math.min(t, state.duration))} / ${fmt(state.duration)}`;
-  const cpu = $('#cpu'); if (state.playing && state.load !== undefined) cpu.textContent = `audio CPU ${(100 * state.load).toFixed(state.load < .1 ? 1 : 0)}%`; else if (!state.playing) cpu.textContent = '';
   if (!$('#seek').matches(':active')) $('#seek').value = t;
   drawBoard(); requestAnimationFrame(frame);
 }
@@ -308,14 +309,19 @@ function sendScore(at = 0) {
   state.node.port.postMessage({ type: 'score', notes: state.base.notes, tuning: state.piece.tuning, duration: state.base.duration, tempo: state.rate, seek: at, loadingProfiles: state.piece.loadingProfiles, loadingEnabled: $('#body').value === state.piece.body });
   state.playing = false; $('#play').textContent = 'Play'; $('#play').setAttribute('aria-label','Play'); state.tick = { t: at, at: state.ctx.currentTime }; resetFollow(at);
 }
+async function requality() {      // the engine starts again at another sample rate, at the same place in the piece
+  if (!state.ready || !state.last) return; const t = heard(), on = state.playing, body = $('#body').value, room = $('#room').value; pause(); await state.ready; state.ctx.close(); state.ready = state.ctx = state.node = null; state.bodyBuffers.clear(); await loadScore(...state.last);
+  $('#body').value = body; await setBody(); if ([...$('#room').options].some(o => o.value === room)) { $('#room').value = room; setRoom(); } seek(t); if (on) play();
+}
 async function loadScore(piece, notes, xml) {
+  state.last = [piece, notes, xml];
   const token = ++state.token; pause();
   piece = preparePerformance({...piece, notes}); notes = piece.notes;
   state.piece = piece; state.base = { notes: notes.slice().sort((a, b) => a.start - b.start), duration: piece.duration }; stretch();
   $('#seek').disabled = true; $('#play').disabled = true;
   await audio(); if (token !== state.token) return;
   for (const p of state.params) {
-    p.value = piece.instrumentSettings?.[p.name] ?? p.def;
+    p.value = piece.instrumentSettings?.[p.name] ?? (piece.loadingProfiles ? undefined : NYLON[p.name]) ?? p.def;
     state.node.port.postMessage({type:'param',index:p.index,value:p.value});
   }
   buildParams(); sendScore(0); roomOptions(); if(piece.defaultRoom) $('#room').value = piece.defaultRoom; setRoom();
@@ -355,6 +361,7 @@ function credits() {
     (state.downloadBase ? `<p><a href="${state.downloadBase}score.json" download>Performance JSON</a> · <a href="FORMAT.md">JSON controls</a> · <a href="${state.downloadBase}score.musicxml.gz" download>Score + tab (MusicXML, gzip)</a>${p.scoreSource ? ` · <a href="${state.downloadBase}score.musicxml" download>Uncompressed score</a> · <a href="${state.downloadBase}SOURCE.txt">Sources and tab audit</a>` : ''}</p>` : '');
 }
 async function init() {
+  PFPerf.mount({ el: $('#perf'), load: () => (state.playing && state.load !== undefined ? state.load : null), change: () => requality().catch(e => alertBox(e.message)) });
   await loadBodies(); roomOptions();
   const { pieces } = await (await fetch('pieces.json')).json();
   const box = $('#pieces');

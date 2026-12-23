@@ -6,7 +6,7 @@ from the ASAP MusicXML) follows note by note through the nASAP note alignments.
 
 Files
 
-- `pfsynth.wasm` — built from `src/core/{pf_partial,pf_attack,pf_resonance}.c`,
+- `pfsynth.wasm` — built from `src/core/{pf_partial,pf_grand,pf_attack,pf_resonance}.c`,
   `src/host/{midi,pfplayer,pfwasm}.c` by `tools/build_wasm.sh` (needs wasi-sdk in
   `build/wasi/wasi-sdk`, see the script). The fitted patches are compiled in.
 - `worklet.js` — AudioWorkletProcessor hosting the module (WASI stubs, 128-frame blocks,
@@ -38,8 +38,8 @@ Serve locally with any static server, e.g. `python3 -m http.server -d docs 8080`
 
 Licenses: performances and scores are from the ASAP / nASAP datasets (CC BY-NC-SA 4.0,
 non-commercial; referenced by their dataset paths in `pieces.json`). Verovio is LGPL-3.0
-(loaded from jsDelivr). The synth is MIT. Pianoteq was used only as a black-box listening /
-measurement reference while fitting; nothing from it is included.
+(loaded from jsDelivr). The synth is MIT. The piano's partials were measured from
+recordings of Pianoteq's output; none of its code or samples is included.
 
 ## Classical guitar (`guitar/`)
 
@@ -114,3 +114,8 @@ of reusing the correction blindly. `--alignment-manifest local-offsets.json` acc
 the same schema as `tools/guitar_reference_offsets.json`, with the new exact hash,
 verified `audio_origin_seconds`, and a description of the alignment check. Keep
 that file local until its provenance has been reviewed.
+
+## The other demos
+
+`sounds/` is hand-written: `examples.js` (settings and phrases), `worker.js` (renders `pfi.wasm`), `sounds.js`. `sqtracker/` is build output: change
+`src/sqt` and run `make demos`. How to use each page: [GUIDE.md](GUIDE.md).

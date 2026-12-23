@@ -13,13 +13,13 @@
   <div class="brand">
     <span class="label">pfsynth</span>
     <h1>Classical guitar</h1>
-    <p class="sub">a physically modelled guitar, live in your browser · synthesized strings, measured guitar bodies</p>
+    <p class="sub">a physically modelled guitar, live in your browser · synthesized strings, measured guitar bodies · <a href="../sounds/">more pfsynth instruments</a></p>
   </div>
   <div class="transport">
     <button id="play" disabled aria-label="Play">Play</button>
     <input id="seek" type="range" min="0" max="1" step="0.01" value="0" disabled aria-label="Position">
     <span id="time" class="time">0:00 / 0:00</span>
-    <span id="cpu" class="cpu" title="Share of real time the audio thread spends rendering the guitar"></span>
+    <span id="perf" class="cpu" style="display:inline-flex;gap:10px;align-items:center"></span>
     <label class="tempo" title="Practice tempo: the score timing changes while sounding strings keep vibrating, without pitch shifting or extra attacks">Tempo <input id="tempo" type="range" min="25" max="100" step="5" value="100" aria-label="Tempo, percent of the performed tempo"><span id="tempov">100%</span></label>
   </div>
 </header>
@@ -53,9 +53,10 @@
   </section>
 </main>
 <footer>
-  <p>pfsynth (MIT) · modal nylon strings with a nonlinear pluck, hammer-ons, pull-offs and finger-touch harmonics · guitar bodies measured by Robert Mores (CC BY 4.0) · score and performance sources: see each piece’s credits · score engraving: Verovio · <a href="../">piano demo</a> · <a href="https://github.com/olaugh/pfsynth">source</a></p>
+  <p>pfsynth (MIT) · modal nylon strings with a nonlinear pluck, hammer-ons, pull-offs and finger-touch harmonics · guitar bodies measured by Robert Mores (CC BY 4.0) · score and performance sources: see each piece’s credits · score engraving: Verovio · <a href="../">piano demo</a> · <a href="https://github.com/olaugh/pfsynth/blob/main/docs/GUIDE.md">how to use</a> · <a href="https://github.com/olaugh/pfsynth">source</a></p>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/verovio@6.3.0/dist/verovio-toolkit-wasm.js" defer></script>
-<script type="module" src="guitar.js?v=20261008t2"></script>
+<script src="../perf.js?v=20261222b"></script>
+<script type="module" src="guitar.js?v=20261223"></script>
 </body>
 </html>
