@@ -17,10 +17,11 @@ export const EXTRA_MIX = { keys: () => ({ pedal: 1, expr: .7, low: .5, high: .5,
 function plain(reverb) { return { low: .5, high: .5, pedals: {}, level: 0, reverb, mute: 0, solo: 0 }; }
 export const DYN = [[20, 'pp'], [40, 'p'], [60, 'mf'], [80, 'f'], [100, 'ff']], SEATS = [1, 3, 6];
 const loud = (k) => { const x = Math.max(0, Math.min(4, k / 20 - 1)), V = [34, 52, 70, 92, 116], i = Math.min(3, x | 0); return V[i] + (V[i + 1] - V[i]) * (x - i); };
-export const stringsOf = (p, t) => (noted(p) ? LINES[p] : p === 'bass' ? bassTuning(t) : TUNINGS[t] || TUNINGS.E).length;
+export const openTuning = (song, p) => (song.tunings || {})[p] || (p === 'bass' ? bassTuning(song.tuning) : TUNINGS[song.tuning] || TUNINGS.E);
+export const stringsOf = (p, song) => (noted(p) ? LINES[p] : openTuning(typeof song === 'string' ? { tuning: song } : song, p)).length;
 // a capo: frets are counted from it, so fret 0 is the string stopped by the capo and everything sounds that much higher. song.capo = { g1: 2 }, absent when there is none
 export const capoOf = (song, p) => (p === 'bass' ? 0 : (song.capo || {})[p] || 0), maxFret = (song, p) => (noted(p) ? 127 : 22 - capoOf(song, p));
-export const opensOf = (song, p) => (noted(p) ? LINES[p].map(() => 0) : p === 'bass' ? bassTuning(song.tuning) : (TUNINGS[song.tuning] || TUNINGS.E).map((v) => v + capoOf(song, p)));       // what fret 0 sounds, first string first
+export const opensOf = (song, p) => (noted(p) ? LINES[p].map(() => 0) : openTuning(song, p).map((v) => v + capoOf(song, p)));       // what fret 0 sounds, first string first
 export const DRUMS = ['Crash L', 'Crash R', 'Ride', 'Ride bell', 'Open hat', 'Hat', 'Foot hat', 'Tom high', 'Tom mid', 'Tom floor', 'Snare', 'Kick'];
 const KIT = [5, 6, 7, 8, 3, 2, 4, 9, 10, 11, 1, 0];
 export const PARTS = ['g1', 'g2', 'bass', 'drums', 'keys', 'strs', 'timp', 'cello', 'nylon', 'choir', 'organ', 'bells', 'perc'];       // new ones at the end: the seeds count from here
@@ -61,6 +62,21 @@ export function bowable(l, N) { const O = OPEN[l - 1]; for (let s = 0; s + N.len
 export function share(l, N, marks, players) { const all = () => Array.from({ length: players }, () => N); if (N.length < 2) return all(); if (bowable(l, N) && (marks.includes('n') || players < N.length)) return all(); return Array.from({ length: players }, (_, k) => (players < N.length ? N.filter((_, i) => i % players === k) : [N[k % N.length]])); }
 export const steps = (r) => Math.round(r.bars * r.beats * r.sub);
 // the bass can shadow guitar 1: the lowest note, one string set down
+// Preserve the original mapping for legacy songs. Independent tunings map the lowest played guitar note by pitch.
+export function followBass(g, song) {
+  if (!song.tunings) return shadow(g, song.tuning, capoOf(song, 'g1'));
+  const G = opensOf(song, 'g1'), B = openTuning(song, 'bass'), out = {};
+  for (const step in g) {
+    const c = g[step], strings = Object.keys(c.n).map(Number);
+    if (!strings.length) { if (c.a.includes('.')) out[step] = { n: {}, a: '.' }; continue; }
+    const s = strings.reduce((a, b) => G[a - 1] + c.n[a] < G[b - 1] + c.n[b] ? a : b);
+    let midi = G[s - 1] + c.n[s] - 12;
+    while (midi < Math.min(...B)) midi += 12;
+    const choices = B.map((v, i) => ({ i, fret: midi - v })).filter((x) => x.fret >= 0 && x.fret <= 22).sort((a, b) => a.fret - b.fret);
+    if (choices.length) out[step] = { n: { [choices[0].i + 1]: choices[0].fret }, a: c.a.replace(/[^xshv!r|]/g, '') };
+  }
+  return out;
+}
 export function shadow(g, tuning, capo = 0) { const tun = TUNINGS[tuning] || TUNINGS.E, B = OWN[tuning]; const o = {}; for (const s in g) { const c = g[s], k = Object.keys(c.n).map(Number); if (!k.length) { if (c.a.includes('.')) o[s] = { n: {}, a: '.' }; continue; } const b = Math.max(...k); if (b < 3) { o[s] = { n: {}, a: '.' }; continue; } let to = { [b - 2]: c.n[b] + capo }; if (B) { let m = tun[b - 1] + capo + c.n[b] - 12; while (m < B[3]) m += 12; const i = B.findIndex((v) => v <= m); to = { [i + 1]: m - B[i] }; } o[s] = { n: to, a: c.a.replace(/[^xshv!r|]/g, '') }; } return o; }
 
 // where: {mode: 'riff' | 'song', riff, from (index into the order), limit (s), once}
@@ -75,7 +91,7 @@ export function timeline(song, where) {
 }
 
 export function perform(song, where) {
-  const TL = timeline(song, where), f = song.feel, hu = f.human, sr = song.seed || 1, btun = bassTuning(song.tuning);
+  const TL = timeline(song, where), f = song.feel, hu = f.human, sr = song.seed || 1, btun = openTuning(song, 'bass');
   // the band's shared drift, a value every beat of the whole performance
   const R = rng(hash(sr, 1)), nb = Math.ceil(TL.dur / (60 / song.bpm)) + 8, drift = [0]; for (let i = 1; i < nb; i++) drift.push(.86 * drift[i - 1] + R.n() * 2.4e-3 * hu);
   const D = (t) => { const x = Math.max(0, t / (60 / song.bpm)), i = Math.min(nb - 2, x | 0); return drift[i] + (drift[i + 1] - drift[i]) * (x - i); };
@@ -87,11 +103,11 @@ export function perform(song, where) {
   const wander = (seed, phi, sd) => { const g = rng(seed); let v = 0; const k = Math.sqrt(1 - phi * phi); return () => (v = phi * v + k * g.n() * sd); };
   const out = { dur: TL.dur, list: TL.list, parts: {} }, once = where.once;
 
-  const events = (part) => { const ev = []; TL.list.forEach((e, ei) => { const r = song.riffs[e.riff], src = part === 'bass' && r.follow ? shadow(r.g1 || {}, song.tuning, capoOf(song, 'g1')) : r[part] || {}, n = steps(r); for (const s of Object.keys(src).map(Number).sort((a, b) => a - b)) if (s < n) ev.push({ s, e, r, c: src[s], t0: at(e, r, s), q: s / r.sub, ei }); }); return ev; };
+  const events = (part) => { const ev = []; TL.list.forEach((e, ei) => { const r = song.riffs[e.riff], src = part === 'bass' && r.follow ? followBass(r.g1 || {}, song) : r[part] || {}, n = steps(r); for (const s of Object.keys(src).map(Number).sort((a, b) => a - b)) if (s < n) ev.push({ s, e, r, c: src[s], t0: at(e, r, s), q: s / r.sub, ei }); }); return ev; };
 
   const strings = (part, take, side) => {
     const ev = events(part), lay = (f[part] || 0) * 1e-3, id = PARTS.indexOf(part), own = wander(hash(sr, 11, id), .4, 4.2e-3 * hu), mine = rng(hash(sr, 12, id, take + 1)), W = wander(hash(sr, 13, id, take + 1), .3, 2.4e-3 * hu), F = wander(hash(sr, 14, id, take + 1), .5, .045 * hu), bass = part === 'bass', tun = opensOf(song, part);
-    const style = bass ? 0 : song.mix[part].style, slap = bass && song.mix.bass.pick === 2, fine = (song.cents || {})[part] || [], neat = (style === 2 ? .4 : 1) * (f.tune ?? 1), cents = [0, 1, 2, 3, 4, 5].map(() => mine.n() * .022 * hu * neat); cents.push(rng(hash(sr, 15, id, take + 1)).n() * .022 * hu * neat); const notes = [], curves = []; let lastDown = false, lastT = -9; const pend = {};
+    const style = bass ? 0 : song.mix[part].style, slap = bass && song.mix.bass.pick === 2, fine = (song.cents || {})[part] || [], neat = (style === 2 ? .4 : 1) * (f.tune ?? 1), cents = [0, 1, 2, 3, 4, 5].map(() => mine.n() * .022 * hu * neat); cents.push(rng(hash(sr, 15, id, take + 1)).n() * .022 * hu * neat); cents.push(rng(hash(sr, 19, id, take + 1)).n() * .022 * hu * neat); const notes = [], curves = []; let lastDown = false, lastT = -9; const pend = {};
     const T = ev.map((x) => Math.max(0, x.t0 + D(x.t0) + S(x.t0 - late) + lay + own() + W()));
     const wild = ev.some((x) => x.c.a.includes('t')), loose = rng(hash(sr, 16, id, take + 1)); if (wild) ev.forEach((x, i) => { const p = ev[i - 1]; if (x.c.a.includes('t') || (p && p.c.a.includes('h'))) T[i] += .0045 * hu * loose.n(); });
     for (let i = 1; i < T.length; i++) if (T[i] < T[i - 1] + .03) T[i] = T[i - 1] + .03;
@@ -272,7 +288,7 @@ export function scenes(song, part, side, list) {       // [frame, settings] wher
   for (const e of list) { const v = settings(songAt(song, e.riff), part, side), k = JSON.stringify(v); if (k !== was) o.push([o.length ? Math.max(1, Math.round((e.t - .02) * 48000)) : 0, v]); was = k; } return o;
 }
 export function settings(song, part, side) {       // what the engine is told: rock_wasm.c's numbers
-  if (noted(part)) return {}; const m = song.mix[part], tun = TUNINGS[song.tuning] || TUNINGS.E, o = { 1: m.gain, 2: m.bass, 3: m.mid, 4: m.treble, 14: side, 21: 60 / song.bpm }; tun.forEach((v, i) => (o[i < 6 ? 15 + i : 22] = v)); if (tun.length < 7) o[22] = 0; const bt = bassTuning(song.tuning); for (let i = 0; i < 5; i++) o[24 + i] = bt[i] || 0; if (part === 'drums') return { 23: m.kit || 0, 29: m.hat || 0, 30: m.snare || 0, 31: m.wires ?? 1, 32: m.hiss ?? 1 };
+  if (noted(part)) return {}; const m = song.mix[part], tun = openTuning(song, part === 'g2' ? 'g2' : 'g1'), o = { 1: m.gain, 2: m.bass, 3: m.mid, 4: m.treble, 14: side, 21: 60 / song.bpm }; tun.forEach((v, i) => (o[i < 6 ? 15 + i : 22] = v)); if (tun.length < 7) o[22] = 0; const bt = openTuning(song, 'bass'); for (let i = 0; i < 5; i++) o[24 + i] = bt[i] || 0; o[33] = bt[5] || 0; if (part === 'drums') return { 23: m.kit || 0, 29: m.hat || 0, 30: m.snare || 0, 31: m.wires ?? 1, 32: m.hiss ?? 1 };
   if (part === 'bass') { o[11] = m.grit; o[12] = m.pick; } else { o[0] = m.amp; o[13] = m.style; }
   for (const p of PEDALS) { if (p.i < 0) continue; const v = m.pedals[p.id]; for (let j = 0; j < 4; j++) o[100 + 4 * p.i + j] = v ? v[j] || 0 : 0; } return o;
 }

@@ -109,7 +109,7 @@ static int dead_strike(const pf_guitar *g,const pf_note *n)
     return n->articulation==PF_ART_DEAD||
         (is_bass(g)&&bass_percussive(n->articulation)&&(n->flags&PF_FLAG_BASS_DEAD));
 }
-static double open_std(const pf_guitar *g,int s){return is_bass(g)?BASS_OPEN[s>5?4:s-1]:STANDARD[s-1];}
+static double open_std(const pf_guitar *g,int s){return is_bass(g)?(g->n_strings == 6 ? (s == 1 ? 48 : BASS_OPEN[s-2]) : BASS_OPEN[s>5?4:s-1]):STANDARD[s-1];}
 static double scale_m(const pf_guitar *g){return is_bass(g)?.864:.65;}
 static void bridge_setup(pf_guitar *g);
 static double bar_target(pf_guitar *g,double t);
@@ -256,7 +256,7 @@ static int gload(void *self,const pf_score *sc)
 {
     pf_guitar *g=self;g->score=sc;g->n=sc->n_notes;
     if(g->n>PF_GUITAR_MAX_NOTES)return 1;
-    for(int s=0;s<6;s++)g->tuning[s]=sc->tuning&&sc->n_strings>s?sc->tuning[s]:STANDARD[s];
+    g->n_strings = sc->n_strings; for(int s=0;s<6;s++)g->tuning[s]=sc->tuning&&sc->n_strings>s?sc->tuning[s]:STANDARD[s];
     assign(g);
     if(g->p[PF_GUITAR_RING]>.5)let_ring(g);else for(int i=0;i<g->n;i++)g->end[i]=sc->notes[i].end;
     int e=0,previous[6]={-1,-1,-1,-1,-1,-1};

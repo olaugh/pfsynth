@@ -171,3 +171,13 @@ riff('Bass solo', 2, { g1: [`0:${th(0)}! 3:.`, `0:${th(8)}! 3:.`], bass: ['0:5.0
     // alone again after the full band: without the others the mix bus stops holding the guitar down, so it is turned down here
     riff('Signal, last', 4, { g1: p, bass: ['', '', '', ''], dr: {}, fx: { g1: { level: -2 } } }) ],
     order: [[0, 1], [1, 2], [2, 2], [3, 2], [4, 1], [2, 1], [3, 2], [6, 1], [5, 1]], mix: mix((m) => { Object.assign(m.g1, { amp: 3, gain: .3, style: 1, takes: 1, width: 0, level: 3, reverb: .25, pedals: { comp: [1, .4, .6], delay: [1, .75, .2, .8] } }); Object.assign(m.g2, { amp: 3, gain: .5, style: 0, takes: 2, width: 1, level: -2, reverb: .25 }); m.bass.pick = 1; m.bass.grit = .5; m.drums.reverb = .28; m.room = 1.3; }) }); }
+
+{ // ---- Bent Compass: original bass-and-drums funk-metal, six-string bass
+  const groove = ['0:5.0S! 3:5.0xS 6:3.2S 8:2.0S! 10:4.2h 11:4.4 14:5.3S', '0:5.0S! 2:3.2S 4:2.0S 7:4.2xS 9:4.4S 12:5.3S 14:5.0S'];
+  const drums = { hat: 'x.x.x.x.x.x.x.x.', sn: ['....X......xX...', '....X..x....X.x.'], k: ['X..x..X.X.....x.', 'X.....x..X..x...'], t2: ['................', '..............x.'] };
+  save('bent-compass', { title: 'Bent Compass', bpm: 110, tuning: 'E', tunings: { bass: [48,43,38,33,28,23] }, seed: 21, feel: feel({ human: .8, bass: -2, drums: 1 }), riffs: [
+    riff('Crooked groove', 2, { bass: groove, dr: drums }),
+    riff('High answer', 2, { bass: ['0:5.0S! 3:3.2S 5:2.2S 7:1.0S! 10:2.2h 11:2.4 14:3.2S', '0:5.0S 2:5.0xS 4:2.0S 7:1.2S 9:2.4S 12:3.2S 14:5.3S'], dr: { ...drums, cr: ['X...............','................'] } }),
+    riff('Low break', 2, { bass: ['0:6.0S! 3:6.0xS 6:5.2S 8:6.3S 11:4.2S 14:5.0S', '0:6.0S! 2:6.0xS 5:5.2S 8:4.0S 10:4.2h 11:4.4 14:6.3S'], dr: { hat: 'x...x...x...x...', sn: '....X.......X...', k: ['X..x..X.X.......','X....x..X.x...x.'], t3: ['................','..............X.'] } }),
+    riff('Last hit', 1, { bass: ['0:5.0S! 4:2.0S! 8:6.0S! 12:.'], dr: { cr: 'X.......X.......', sn: '....X.......X...', k: 'X...X...X.......' } }) ],
+    order: [[0,4],[1,2],[0,2],[2,2],[1,2],[0,2],[3,1]], mix: mix((m) => { m.bass.pick = 2; m.bass.grit = .25; m.bass.level = 1; m.drums.reverb = .2; }) }); }

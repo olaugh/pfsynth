@@ -65,7 +65,7 @@ typedef struct { double position, tilt_db_octave; int loading, reserved; } pf_gu
 typedef struct {
     double sr, p[PF_GUITAR_NPARAM];
     const pf_score *score; int n;
-    signed char tuning[6];
+    signed char tuning[6]; int n_strings;
     signed char string[PF_GUITAR_MAX_NOTES], fret[PF_GUITAR_MAX_NOTES];
     double end[PF_GUITAR_MAX_NOTES];                 /* after "let strings ring" */
     pf_guitar_event ev[3*PF_GUITAR_MAX_NOTES]; int nev, cursor;
