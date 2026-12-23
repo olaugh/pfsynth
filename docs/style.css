@@ -101,3 +101,5 @@ kbd { font:11px ui-monospace, SFMono-Regular, Menlo, monospace; background:var(-
 #dropzone { position:fixed; inset:0; background:rgba(20,23,29,.82); z-index:20; display:none; align-items:center; justify-content:center; pointer-events:none; }
 #dropzone.show { display:flex; }
 #dropzone div { border:2px dashed var(--accent2); border-radius:14px; padding:40px 60px; font-size:22px; color:var(--fg); }
+#sidebar .sub a{color:#e0a65a}
+@media (max-width:700px){ #transport,#meters{flex-wrap:wrap} #transport .title{flex-basis:60%;min-width:0} #seek{flex:1 1 40%;min-width:0} #meters #mem{display:none} }

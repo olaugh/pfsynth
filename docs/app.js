@@ -1,11 +1,11 @@
 // pfsynth web demo: WebAssembly piano model in an AudioWorklet + Verovio score following
 // over nASAP note alignments.  Static page, no build step (see README.md).
 'use strict';
-const BUILD = '20260906i';   // bump with index.html's ?v= so GitHub Pages' 10-minute cache doesn't serve a stale script
+const BUILD = '20261223a';   // bump with index.html's ?v= so GitHub Pages' 10-minute cache doesn't serve a stale script
 const OPT = { TONE:0, ATTACK:1, PEDAL_MODE:2, UNA_CORDA:3, GAIN_DB:4, BODY_DB:5, KNOCK_DB:6, NOISE_DB:7, LIMITER:8,
-  RESONANCE:9, RESONANCE_DB:10, RES_COUPLING:11, RES_SKIRT:12, RES_SUSTAIN:13, RES_TILT:14, RES_T60:15, TREBLE_DB:16, TOP_KNOCK_T60:17, TOP_KNOCK_DB:18 };
+  RESONANCE:9, RESONANCE_DB:10, RES_COUPLING:11, RES_SKIRT:12, RES_SUSTAIN:13, RES_TILT:14, RES_T60:15, TREBLE_DB:16, TOP_KNOCK_T60:17, TOP_KNOCK_DB:18, VOICE:19 };
 // Fallback defaults (the wasm module's pfw_default() is the source of truth and replaces these once the audio engine starts).
-const FALLBACK_DEFAULTS = { 0:1, 1:1, 2:1, 3:1, 4:6.02, 5:-18, 6:-22, 7:-17, 8:1, 9:1, 10:0, 11:-32, 12:1.5, 13:-15, 14:0, 15:1, 16:0, 17:0.25, 18:0 };
+const FALLBACK_DEFAULTS = { 0:1, 1:1, 2:1, 3:1, 4:6.02, 5:-18, 6:-22, 7:-17, 8:1, 9:1, 10:0, 11:-32, 12:1.5, 13:-15, 14:0, 15:1, 16:0, 17:0.25, 18:0, 19:2 };
 const GROUPS = [
   { key:'sound', name:'Sound', hint:'' },
   { key:'onset', name:'Onset', hint:'The struck-soundboard layer under every note: trims chosen by ear on 2026-09-05.' },
@@ -31,7 +31,8 @@ const SETTINGS = [
   { id:OPT.RES_T60, name:'Resonance decay scale', group:'experimental', unit:'×', min:0.25, max:4, step:0.05, desc:'Multiplies the sympathetic strings’ free decay times (taken from the tonal patch).' },
   { id:OPT.TOP_KNOCK_T60, name:'Top knock decay', group:'experimental', unit:'×', min:0.05, max:1, step:0.05, desc:'From C7 up (fully at F#7): decay scale of the knock modes just below the fundamental. At 1× they rang ~3× longer than Pianoteq’s and clanged under the tone.' },
   { id:OPT.TOP_KNOCK_DB, name:'Top knock level', group:'experimental', unit:'dB', min:-12, max:12, step:1, desc:'Level offset of those same modes.' },
-  { id:OPT.TONE, name:'Tonal patch', group:'legacy', type:'choice', options:[[1,'Pianoteq-fitted (known good)'],[0,'Salamander-fitted (legacy)']], desc:'Which fitted partial patch the voices use. The Salamander fit is the frozen 2026-09-04 baseline.' },
+  { id:OPT.VOICE, name:'Piano model', group:'legacy', type:'choice', options:[[2,'Stereo grand (default)'],[1,'Mono, measured dynamics'],[0,'Mono, as before December 2026']], desc:'The stereo grand and its measured dynamics won the listening tests of December 2026. The older models stay for comparison.' },
+  { id:OPT.TONE, name:'Tonal patch', group:'legacy', type:'choice', options:[[1,'Pianoteq-fitted (known good)'],[0,'Salamander-fitted (legacy)']], desc:'Which fitted partial patch the mono models use. The Salamander fit is the frozen 2026-09-04 baseline.' },
   { id:OPT.LIMITER, name:'Limiter', group:'legacy', type:'toggle', desc:'Block lookahead peak limiter at −0.5 dBFS. Turning it off exposes clipping on fff chords.' },
 ];
 const $ = (s) => document.querySelector(s);
@@ -139,16 +140,20 @@ function sendLoad() {
 }
 
 // ---------- audio ----------
+async function requality() {       // the engine starts again at another sample rate, at the same place in the piece
+  if (!state.audio) return; const p = state.piece, t = currentTime(), on = state.playing; pause(); await state.readyPromise; state.audio.close(); state.audio = state.node = state.lastStatus = null; state.ready = false; state.clockOffset = undefined;
+  if (!p) return; state.piece = null; await selectPiece(p); const token = state.token; while (state.token === token && !state.events) await new Promise((r) => setTimeout(r, 50)); if (state.token !== token) return; seek(t); if (on) play();
+}
 async function ensureAudio() {
   if (state.audio) return state.readyPromise;
-  const ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
+  const ctx = PFPerf.context({ latencyHint: 'playback' });
   state.audio = ctx;
   state.readyPromise = (async () => {
     await ctx.audioWorklet.addModule('worklet.js?v=' + BUILD);
     const node = new AudioWorkletNode(ctx, 'pfsynth', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
     node.connect(ctx.destination); state.node = node;
     node.port.onmessage = (e) => onWorklet(e.data);
-    const bytes = await (await fetch('pfsynth.wasm')).arrayBuffer();
+    const bytes = await (await fetch('pfsynth.wasm?v=' + BUILD)).arrayBuffer();
     node.port.postMessage({ type: 'wasm', bytes }, [bytes]);
     await new Promise(res => { state.resolveReady = res; });
   })();
@@ -168,7 +173,7 @@ function onWorklet(m) {
       else buildFollow();
       setStatus(`${m.n} events · ${fmtTime(m.duration)}`);
       break;
-    case 'status': state.lastStatus = m; state.wasmBytes = m.wasmBytes; anchorClock(m); updateKeys(m.keys); if (document.hidden) follow(m.time); $('#voices').textContent = m.active; const pct = Math.round(m.load * 100); $('#loadpct').textContent = pct + '%'; const bar = $('#loadbar'); bar.style.width = Math.min(100, pct) + '%'; bar.classList.toggle('hot', pct > 80); break;
+    case 'status': state.lastStatus = m; state.wasmBytes = m.wasmBytes; anchorClock(m); updateKeys(m.keys); if (document.hidden) follow(m.time); $('#voices').textContent = m.active; break;
     case 'ended': state.playing = false; $('#play').textContent = 'Play'; break;
     case 'log': console.log('[pfsynth]', m.text); break;
     case 'error': setStatus(m.text, true); break;
@@ -431,7 +436,7 @@ function init() {
     else if (e.key === ' ') { e.preventDefault(); if (!$('#play').disabled) (state.playing ? pause() : play()); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (state.events) seek(Math.max(0, Math.min(state.duration, currentTime() + (e.key === 'ArrowLeft' ? -5 : 5)))); }
   });
-  setupDrop(); loadPieces(); requestAnimationFrame(tick); updateMemory(); setInterval(updateMemory, 1000);
+  PFPerf.mount({ el: $('#perf'), load: () => (state.playing && state.lastStatus ? state.lastStatus.load : null), change: requality }); setupDrop(); loadPieces(); requestAnimationFrame(tick); updateMemory(); setInterval(updateMemory, 1000);
 
 }
 init();

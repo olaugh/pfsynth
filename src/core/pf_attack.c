@@ -56,6 +56,23 @@ void pf_attack_init(pf_attack *v,const pf_attack_patch *p,double sr,double midi,
 }
 void pf_attack_process(pf_attack *v,float *out,int n)
 {
+#ifdef PF_FAST
+    {   /* once the hammer has left, the modes only ring: those that have died away are dropped, the rest go through a plain loop */
+        int last=0;for(int m=0;m<v->modes;m++){int e=v->delay[m]+v->plen[m];if(e>last)last=e;}
+        if(v->age>=last&&v->age>v->onset_s*v->sr&&v->age>.001*v->sr){
+            for(int m=0;m<v->modes;m++){
+                if(v->y1[m]*v->y1[m]+v->y2[m]*v->y2[m]>1e-15)continue;
+                int z=--v->modes;v->y1[m]=v->y1[z];v->y2[m]=v->y2[z];v->a1[m]=v->a1[z];v->a2[m]=v->a2[z];v->g[m]=v->g[z];v->delay[m]=v->delay[z];v->plen[m]=v->plen[z];v->pgain[m]=v->pgain[z];m--;
+            }
+            const int M=v->modes;double *y1=v->y1,*y2=v->y2;const double *a1=v->a1,*a2=v->a2;
+            for(int m=0;m<M;m++){double p=y1[m],q=y2[m],a=a1[m],b=a2[m];for(int i=0;i<n;i++){double y=a*p-b*q;q=p;p=y;out[i]+=(float)y;}y1[m]=p;y2[m]=q;}
+            if(v->noise_gain*v->noise_comp*v->lp_a>1e-8)for(int i=0;i<n;i++){
+                double u=0;for(int j=0;j<3;j++){v->rng=v->rng*1664525u+1013904223u;u+=(v->rng>>8)*(1.0/16777216)-.5;}
+                v->lp_z1+=v->lp_a*(2*u-v->lp_z1);v->lp_z2+=v->lp_a*(v->lp_z1-v->lp_z2);out[i]+=(float)(v->noise_gain*v->noise_comp*v->lp_z2);v->noise_gain*=v->noise_rate;}
+            v->age+=n;return;
+        }
+    }
+#endif
     for(int i=0;i<n;i++,v->age++){
         double sum=0;
         for(int m=0;m<v->modes;m++){

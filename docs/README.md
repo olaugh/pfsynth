@@ -6,7 +6,7 @@ from the ASAP MusicXML) follows note by note through the nASAP note alignments.
 
 Files
 
-- `pfsynth.wasm` — built from `src/core/{pf_partial,pf_attack,pf_resonance}.c`,
+- `pfsynth.wasm` — built from `src/core/{pf_partial,pf_grand,pf_attack,pf_resonance}.c`,
   `src/host/{midi,pfplayer,pfwasm}.c` by `tools/build_wasm.sh` (needs wasi-sdk in
   `build/wasi/wasi-sdk`, see the script). The fitted patches are compiled in.
 - `worklet.js` — AudioWorkletProcessor hosting the module (WASI stubs, 128-frame blocks,
@@ -114,3 +114,8 @@ of reusing the correction blindly. `--alignment-manifest local-offsets.json` acc
 the same schema as `tools/guitar_reference_offsets.json`, with the new exact hash,
 verified `audio_origin_seconds`, and a description of the alignment check. Keep
 that file local until its provenance has been reviewed.
+
+## The other demos
+
+`sounds/` is hand-written: `examples.js` (settings and phrases), `worker.js` (renders `pfi.wasm`), `sounds.js`. `sqtracker/` is build output: change
+`src/sqt` and run `make demos`. How to use each page: [GUIDE.md](GUIDE.md).

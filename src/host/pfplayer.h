@@ -12,6 +12,9 @@
 #include "../core/pf_attack.h"
 #include "../core/pf_resonance.h"
 #include "midi.h"
+#ifdef PF_GRAND
+#include "../core/pf_grand.h"
+#endif
 #define PF_PLAYER_VOICES 96
 typedef struct {
     int tone;         /* 0 = Salamander-fitted patch (frozen baseline), 1 = Pianoteq-fitted onset-exact patch */
@@ -30,12 +33,19 @@ typedef struct {
     int limiter;      /* 1 = block lookahead peak limiter after the gain (live playback); 0 = none (offline: render in float, normalize afterwards) */
     int resonance;    /* 1 = sympathetic string resonance (pf_resonance) over the mix */
     double resonance_db; /* trim on the sympathetic bank output, 0 = as fitted */
+#ifdef PF_GRAND       /* opt-in build (experiments/piano-refit); without it nothing here changes */
+    int voice;        /* 0 = pf_partial, 1 = pf_partial with the measured velocity law, 2 = pf_grand, stereo */
+    int grand;        /* bits: 1 = every key from A#3 to C#7 fitted, with its own ring for soft notes; 2 = measured damper; 4 = hammer and soundboard knock as fitted from C4 up (trims fade from C3) */
+#endif
 } pf_player_options;
 typedef struct {
     pf_partial p; pf_attack a;
     int used, note, vel, held, sustained, sostenuto, attack;
     int fading; double fade, fade_rate; /* restrike: the previous voice of this key fades out fast while the new strike replaces it */
     double start;     /* song time of note-on */
+#ifdef PF_GRAND
+    pf_grand g; int grand;
+#endif
     float level;      /* last block RMS, for stealing and voice retirement */
 } pf_player_voice;
 typedef struct {
@@ -47,6 +57,9 @@ typedef struct {
     pf_player_voice v[PF_PLAYER_VOICES];
     long frames;
     double lim_gain;  /* limiter gain state */
+#ifdef PF_GRAND
+    float *side;      /* pf_player_render adds the difference signal (L-R)/2 here: the caller provides `frames` zeroed samples, limiter off */
+#endif
     long lim_hold;    /* samples left before the limiter may release (prevents block-rate pumping) */
 } pf_player;
 void pf_player_defaults(pf_player_options *o);

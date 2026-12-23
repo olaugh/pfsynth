@@ -5,6 +5,18 @@
 #include "../../experiments/partial-piano-wide/salamander.h" /* pf_partial_salamander: Salamander-fitted, C1..C8 */
 #include "../../experiments/partial-piano-wide/pianoteq.h"   /* pf_partial_pianoteq: Pianoteq-fitted, onset-exact, C1..C8 */
 #include "../../experiments/attack-ptq/patch_attack.h"   /* pf_attack_experiment */
+#ifdef PF_GRAND
+#define SIDE(x) if(pl->side){x}
+#include "../../experiments/piano-refit/grand.h"
+#ifdef PF_GRAND_ONE    /* only the first fit (the voted one): half the data */
+static const pf_grand_patch *grand_patch(const pf_player *pl){(void)pl;return &pf_grand_steinway;}
+#else
+#include "../../experiments/piano-refit/grand2.h"
+static const pf_grand_patch *grand_patch(const pf_player *pl){return pl->opt.grand&1?&pf_grand_steinway2:&pf_grand_steinway;}
+#endif
+#else
+#define SIDE(x)
+#endif
 
 const pf_partial_patch *pf_player_patch(int tone){return tone?&pf_partial_pianoteq:&pf_partial_salamander;}
 void pf_player_defaults(pf_player_options *o){o->tone=1;o->attack=1;o->pedal_mode=1;o->una_corda=1;o->gain=4.0;o->body_db=-18;o->knock_db=-22;o->noise_db=-17;o->treble_db=0;o->top_knock_t60=.25;o->top_knock_db=0;o->top_knock_lo=.5;   /* tools/treble_knock_fit.py + excess check, 2026-09-06 */o->limiter=1;o->resonance=1;o->resonance_db=0;}   /* onset trims chosen by ear (2026-09-05), see experiments/attack-ptq/listening-trims.json */
@@ -12,7 +24,11 @@ static void apply_trims(pf_player *pl){pl->apatch=pf_attack_experiment;}
 /* Onset trims for one key: the ear-chosen mid-register trims below A#5, the treble trim from G#6 up, linear between. */
 static void key_trims(const pf_player *pl,int note,pf_attack_patch *p)
 {
-    double w=(92-note)/10.0;if(w<0)w=0;if(w>1)w=1;
+    double w=(92-note)/10.0;
+#ifdef PF_GRAND
+    if(pl->opt.grand&4)w=(60-note)/12.0;
+#endif
+    if(w<0)w=0;if(w>1)w=1;
     double body=pl->opt.body_db*w+pl->opt.treble_db*(1-w),knock=pl->opt.knock_db*w+pl->opt.treble_db*(1-w),noise=pl->opt.noise_db*w+pl->opt.treble_db*(1-w);
     p->slow_mix=(float)pow(10,body/20);p->knock_mix=(float)pow(10,knock/20);p->noise_mix=(float)(pf_attack_experiment.noise_mix*pow(10,noise/20));
     double top=(note-96)/6.0;if(top<0)top=0;if(top>1)top=1;
@@ -105,6 +121,14 @@ static void note_on(pf_player *pl,int note,int vel)
         pf_partial_init2(&v->p,pf_player_patch(pl->opt.tone),pl->sr,note,velocity,&pl->pedal,pl->opt.una_corda?pl->soft:0);
         pf_partial_pedal(&v->p,pl->pedal_pos);
     }else pf_partial_init(&v->p,pf_player_patch(pl->opt.tone),pl->sr,note,velocity);
+#ifdef PF_GRAND
+    if(pl->opt.voice){   /* the pf_partial voice stays: heard with the velocity law (1), or only keeping the pedal and resonance state (2) */
+        double soft=pl->opt.una_corda?pl->soft:0;
+        pf_partial_init2(&v->p,pf_player_patch(pl->opt.tone),pl->sr,note,100/127.0,&pl->pedal,soft);pf_partial_pedal(&v->p,pl->pedal_pos);
+        for(int k=0;k<v->p.count;k++){double g=pf_grand_law(grand_patch(pl),note,velocity,k+1);for(int j=0;j<PF_PARTIAL_POINTS;j++)v->p.amplitude[k][j]*=g;}
+        if(pl->opt.voice==2){v->grand=1;pf_grand_init(&v->g,grand_patch(pl),pl->sr,note,velocity,&pl->pedal,soft,pl->opt.grand>>1&1);}
+    }
+#endif
     v->attack=pl->opt.attack;
     if(v->attack){pf_attack_patch ap=pl->apatch;key_trims(pl,note,&ap);pf_attack_init(&v->a,&ap,pl->sr,note,velocity);}
     if(pl->opt.resonance){pf_resonance_strike(&pl->res,&v->p,note);string_open(pl,note);}
@@ -177,6 +201,13 @@ int pf_player_render(pf_player *pl,float *out,int frames)
             float tmp[1024];int pos=0;double ss=0;
             while(pos<n){
                 int m=n-pos;if(m>1024)m=1024;memset(tmp,0,sizeof(float)*(size_t)m);
+#ifdef PF_GRAND
+                if(v->grand){
+                    float L[1024],R[1024];memset(L,0,sizeof(float)*(size_t)m);memset(R,0,sizeof(float)*(size_t)m);
+                    pf_grand_damper(&v->g,v->p.key_down?0:v->p.engaged);pf_grand_process(&v->g,L,R,m);double fade=v->fade;
+                    for(int k=0;k<m;k++){tmp[k]+=.5f*(L[k]+R[k]);float d=.5f*(L[k]-R[k]);if(v->fading){d*=(float)fade;fade*=v->fade_rate;}if(pl->side)pl->side[done+pos+k]+=d;}
+                }else
+#endif
                 pf_partial_process(&v->p,tmp,m);if(v->attack)pf_attack_process(&v->a,tmp,m);
                 if(v->fading){for(int k=0;k<m;k++){tmp[k]*=(float)v->fade;v->fade*=v->fade_rate;}}
                 for(int k=0;k<m;k++){out[done+pos+k]+=tmp[k];ss+=(double)tmp[k]*tmp[k];}
@@ -184,7 +215,11 @@ int pf_player_render(pf_player *pl,float *out,int frames)
             }
             v->level=(float)sqrt(ss/n);
             /* retire voices that have died away (or whose fixed release is long over) */
-            if(v->level<3e-5f&&pl->t-v->start>.5)v->used=0;   /* ~-90 dBFS: inaudible in any mix; keeps the pool free for real notes */
+            float quiet=3e-5f;
+#ifdef PF_GRAND
+            if(pl->opt.grand&2)quiet=1e-5f;
+#endif
+            if(v->level<quiet&&pl->t-v->start>.5)v->used=0;   /* ~-90 dBFS: inaudible in any mix; keeps the pool free for real notes */
             if(v->fading&&v->fade<1e-4)v->used=0;
         }
         if(pl->opt.resonance)pf_resonance_process(&pl->res,out+done,out+done,n,voiced);
@@ -197,7 +232,7 @@ int pf_player_render(pf_player *pl,float *out,int frames)
      * Offline renders switch the limiter off and normalize the float mix afterwards. */
     double g=pl->opt.gain;
     if(pl->opt.limiter){
-        double peak=0;for(int k=0;k<frames;k++){double a=fabs(out[k])*g;if(a>peak)peak=a;}
+        double peak=0;for(int k=0;k<frames;k++){double a=fabs(out[k])*g;SIDE(a+=fabs(pl->side[k])*g;)if(a>peak)peak=a;}   /* the louder of L and R */
         const double thr=.95;double target=peak>thr?thr/peak:1,prev=pl->lim_gain;
         if(target<prev){pl->lim_gain=target;pl->lim_hold=(long)(pl->sr*.05);}           /* instant attack, then hold 50 ms */
         else if(pl->lim_hold>0)pl->lim_hold-=frames;                                     /* no release while held: no block-rate pumping */
@@ -205,8 +240,12 @@ int pf_player_render(pf_player *pl,float *out,int frames)
         for(int k=0;k<frames;k++){
             double lg=k<32?prev+(pl->lim_gain-prev)*(k/32.0):pl->lim_gain;
             double x=out[k]*g*lg;out[k]=(float)(x<-1?-1:x>1?1:x);
+            SIDE(pl->side[k]*=(float)lg;)
         }
     }else for(int k=0;k<frames;k++)out[k]*=(float)g;
+#ifdef PF_GRAND
+    if(pl->side)for(int k=0;k<frames;k++)pl->side[k]*=(float)g;
+#endif
     return active;
 }
 int pf_player_sounding(const pf_player *pl,unsigned char keys[128])

@@ -110,3 +110,34 @@ pfrender: src/core/pf_partial.c src/core/pf_attack.c src/core/pf_resonance.c src
 	$(CC) -O2 -std=c99 -Wall -o build/pfrender $^ -lm
 app:
 	./app/make_app.sh
+
+# SQTracker: the string quartet tracker (src/sqt). Native app on SDL3 (homebrew), a command-line renderer, the web build.
+SQT_CORE := src/sqt/sqt_song.c src/sqt/sqt_compile.c src/sqt/sqt_engine.c src/sqt/sqt_demo.c \
+            src/host/pf_violin.c src/core/pf_fiddle.c src/core/pf_reverb.c
+SQT_UI   := src/sqt/sqt_font.c src/sqt/sqt_ui.c
+SQT_HDRS := $(wildcard src/sqt/*.h) src/sqt/sqt_font_spleen.inc src/host/pf_instrument.h src/host/pf_score.h
+SDL3_CFLAGS := $(shell /opt/homebrew/bin/pkg-config --cflags sdl3 2>/dev/null)
+SDL3_LIBS   := $(shell /opt/homebrew/bin/pkg-config --libs sdl3 2>/dev/null)
+.PHONY: sqtracker sqt-render sqt-shot sqt-web
+sqtracker: $(BUILD)/sqtracker
+sqt-render: $(BUILD)/sqtracker-render
+sqt-shot: $(BUILD)/sqt-shot
+$(BUILD)/sqtracker: src/sqt/sqt_main.c src/sqt/sqt_hostio.c $(SQT_CORE) $(SQT_UI) $(SQT_HDRS) | $(BUILD)
+	$(CC) $(CFLAGS) $(SDL3_CFLAGS) src/sqt/sqt_main.c src/sqt/sqt_hostio.c $(SQT_CORE) $(SQT_UI) -o $@ $(SDL3_LIBS) $(LDLIBS)
+$(BUILD)/sqtracker-render: src/sqt/sqt_cli.c src/sqt/sqt_hostio.c $(SQT_CORE) $(SQT_HDRS) | $(BUILD)
+	$(CC) $(CFLAGS) src/sqt/sqt_cli.c src/sqt/sqt_hostio.c $(SQT_CORE) -o $@ $(LDLIBS)
+$(BUILD)/sqt-shot: src/sqt/sqt_shot.c src/sqt/sqt_hostio.c $(SQT_CORE) $(SQT_UI) $(SQT_HDRS) | $(BUILD)
+	$(CC) $(CFLAGS) src/sqt/sqt_shot.c src/sqt/sqt_hostio.c $(SQT_CORE) $(SQT_UI) -o $@ $(LDLIBS)
+sqt-web:
+	bash src/sqt/web/build.sh
+
+# Every web demo into docs/: make demos (needs wasi-sdk in build/wasi/wasi-sdk).
+# The library example (LIBRARY.md): notes on any instrument -> a WAV file.
+PFI_SRC := src/host/pf_instrument.c src/host/pf_piano_instrument.c src/host/pf_guitar.c src/host/pf_violin.c src/host/pfplayer.c \
+           src/core/pf_partial.c src/core/pf_attack.c src/core/pf_resonance.c src/core/pf_pluck.c src/core/pf_amp.c src/core/pf_fiddle.c
+.PHONY: demos example
+demos:
+	bash tools/build_demos.sh
+example: $(BUILD)/render_notes
+$(BUILD)/render_notes: examples/render_notes.c $(PFI_SRC) | $(BUILD)
+	$(CC) -O2 -std=c99 -Wall examples/render_notes.c $(PFI_SRC) -o $@ -lm

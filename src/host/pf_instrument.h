@@ -21,6 +21,7 @@ typedef struct {
     float pitch;         /* sounding pitch (MIDI) */
     float level;         /* 0..1, rough loudness for displays */
     signed char string, fret;  /* -1 where not applicable */
+    float pitch_offset;  /* instantaneous modeled pitch minus note pitch, for finger animation */
 } pf_sounding;
 
 typedef struct {
@@ -40,7 +41,13 @@ typedef struct {
 
 extern const pf_instrument pf_instrument_piano;   /* adapter over pf_player (pfplayer.h, unchanged) */
 extern const pf_instrument pf_instrument_guitar;  /* pf_pluck strings (pf_guitar.h) */
+extern const pf_instrument pf_instrument_violin;  /* pf_fiddle bowed strings (pf_violin.c) */
+extern const pf_instrument pf_instrument_doublebass; /* the same, a double bass's strings, body and hand (pf_violin.c) */
+extern const pf_instrument pf_instrument_viola;  /* the same, a viola's strings and body (pf_violin.c) */
+extern const pf_instrument pf_instrument_cello;  /* the same, a cello's strings, body and hand (pf_violin.c) */
 
+int pf_violin_swap(void *self, const pf_score *score); /* the bowed instruments (violin, viola, cello, doublebass): an edited
+                                                      * score at the current time, the strings sounding on (live editing) */
 const pf_instrument *pf_instrument_find(const char *id);   /* NULL if unknown */
 int pf_param_find(const pf_instrument *in, const char *name); /* -1 if unknown */
 

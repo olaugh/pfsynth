@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pfsynth sounds</title>
+<style>
+:root{color-scheme:dark;--bg:#14161a;--ink:#e9e6df;--dim:#9a9ca3;--line:#2c3038;--hi:#e3a548}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1040px;padding:32px 20px 190px;background:var(--bg);color:var(--ink);font:15px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
+a{color:var(--hi)}h1{margin:0;font-size:28px}h2{margin:34px 0 10px;font-size:17px}p{margin:6px 0;color:var(--dim);max-width:68ch}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(235px,1fr))}
+.c{border:1px solid var(--line);border-radius:8px;padding:12px;background:#1a1d22}.c.on{border-color:var(--hi)}.c b{display:block}.c span{color:var(--dim);font-size:13px;display:block;min-height:40px;line-height:20px}
+.beta{color:var(--hi);font-size:12px;font-weight:400;margin-left:6px}
+button{font:inherit;color:var(--ink);background:#282d35;border:1px solid #3a404a;border-radius:6px;padding:5px 12px;cursor:pointer;margin:8px 6px 0 0}button:hover{border-color:var(--hi)}
+.c>a{display:inline-block;margin-top:8px}
+#kb{position:fixed;left:0;right:0;bottom:0;background:#0e1013;border-top:1px solid var(--line);padding:10px 20px 14px}
+#kb div{margin:0 auto;max-width:1000px}#msg{color:var(--dim);font-size:13px;margin-bottom:6px!important}#keys{display:flex;height:96px;position:relative}
+#keys i{flex:1;background:#ddd8cd;border:1px solid #0e1013;border-radius:0 0 4px 4px;cursor:pointer;color:#777;font:11px system-ui;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;user-select:none}
+#keys i.s{background:#1b1b1d;color:#aaa;flex:.62;height:62%;margin:0 -2.2%;z-index:1}#keys i.d{background:var(--hi)}
+</style>
+</head>
+<body>
+<h1>pfsynth sounds</h1>
+<p>Every sound here is calculated in your browser from a model of the instrument. There are no recordings to download. Press <b>Play</b> for a phrase, or <b>Use keyboard</b> and play notes with the mouse or the computer keyboard.</p>
+<p id="perf" style="display:flex;gap:14px"></p>
+<h2>Make music with them</h2><div class="grid" id="links"></div>
+<div id="list"></div>
+<h2>Credits</h2>
+<p>Guitar body: Robert Mores' measured guitar (CC BY 4.0), reshaped to three Creative Commons recordings of Selmer-style guitars. Violin body: average tone of six CC BY recordings. Viola, cello and double bass: fitted to the University of Iowa Musical Instrument Samples. Details: <a href="https://github.com/olaugh/pfsynth/blob/main/docs/sounds/CREDITS.md">CREDITS.md</a>. The code is <a href="https://github.com/olaugh/pfsynth">MIT</a>.</p>
+<div id="kb"><div id="msg">Choose “Use keyboard” on an instrument.</div><div id="keys"></div></div>
+<script src="../perf.js?v=20261222b"></script>
+<script type="module" src="sounds.js?v=20261222b"></script>
+</body>
+</html>

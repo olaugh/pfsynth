@@ -25,7 +25,7 @@ class PfProcessor extends AudioWorkletProcessor {
       case 'wasm': {
         const { instance } = await WebAssembly.instantiate(m.bytes, { wasi_snapshot_preview1: this.wasiStubs() });
         this.ex = instance.exports; this.ex._initialize(); this.ex.pfw_init(sampleRate); this.ready = true;
-        const defaults = []; for (let i = 0; i < 19; i++) defaults.push(this.ex.pfw_default(i));
+        const defaults = []; for (let i = 0; i < 20; i++) defaults.push(this.ex.pfw_default(i));
         this.port.postMessage({ type: 'ready', sampleRate, defaults });
         break;
       }
@@ -58,9 +58,9 @@ class PfProcessor extends AudioWorkletProcessor {
     const out = outputs[0]; if (!out || !out.length) return true;
     if (!this.ready || !this.playing) return true;
     const n = out[0].length, t0 = Date.now();
-    const p = this.ex.pfw_render(n);
-    const buf = new Float32Array(this.ex.memory.buffer, p, n);
-    for (let c = 0; c < out.length; c++) out[c].set(buf);
+    this.ex.pfw_render_stereo(n);
+    const L = new Float32Array(this.ex.memory.buffer, this.ex.pfw_left(), n), R = new Float32Array(this.ex.memory.buffer, this.ex.pfw_right(), n);
+    if (out.length > 1) { out[0].set(L); out[1].set(R); } else for (let i = 0; i < n; i++) out[0][i] = .5 * (L[i] + R[i]);
     this.busyMs += Date.now() - t0; this.loadWindow += n;
     if (this.loadWindow >= sampleRate / 2) { this.load = this.busyMs / (1000 * this.loadWindow / sampleRate); this.busyMs = 0; this.loadWindow = 0; }
     if (++this.blocks % 8 === 0) {
