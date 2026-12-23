@@ -1,6 +1,10 @@
 {
  "format": "pfrock 1",
  "title": "Bent Compass",
+ "removed": [
+  "g1",
+  "g2"
+ ],
  "bpm": 110,
  "tuning": "E",
  "tunings": {

@@ -24,6 +24,10 @@ calculated in the browser; there are no samples.
 - **Size** and **Width** (Auto / Fit / by hand). The selected step keeps its place on screen.
 
 ## Piano, strings, choir and the rest
+Select a part under **Effects** and use **Remove from the song** to remove it from every riff. **Undo** restores the notes.
+**Add part…** brings back an empty part. Keep at least one player. The optional `removed` list names absent core parts
+(`g1`, `g2`, `bass`, `drums`). For example, Bent Compass has `"removed": ["g1", "g2"]`.
+
 **Add part…** gives the song a piano, strings, timpani, a solo cello, a classical guitar, a choir, an organ, bells or percussion, under the bass. They stand on the same steps as the tab and go through the same performance (tempo changes, drift, "drums lead"), so they stay with the band.
 - **Notes**: `a`-`g` (nearest to the line's last note, following the key signature), `1`-`8` octave, `+` `-` semitone, Enter for a list, Chords… for voicings. Copy steps of a guitar and paste them here to double it: each note goes to a line that can play it.
 - A note lasts until the next one on **its line**; `0` ends it, `.` ends all lines, and the end of the riff ends everything.

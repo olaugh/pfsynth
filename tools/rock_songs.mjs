@@ -181,7 +181,7 @@ riff('Bass solo', 2, { g1: [`0:${th(0)}! 3:.`, `0:${th(8)}! 3:.`], bass: ['0:5.0
     '0:5.0S! 2:5.0xS 3:3.5+2.4+1.4S 4:3.5+2.4+1.4xS 6:5.0S 7:2.7+1.7S! 8:. 9:5.0S 10:2.9+1.10S 11:2.9+1.10xS 13:2.7+1.7S 14:2.7+1.7xS',
     '0:5.0S! 2:5.0xS 4:3.7+2.7+1.6S! 5:. 6:5.0S 7:3.5+2.4+1.4S 8:3.5+2.4+1.4xS 9:5.0S! 11:2.2+1.2S 12:2.2+1.2xS 14:5.3S 15:5.0xS'];
   const drums = { hat: 'x.x.x.x.x.x.x.x.', sn: ['....X......xX...', '....X..x....X.x.'], k: ['X..x..X.X.....x.', 'X.....x..X..x...'], t2: ['................', '..............x.'] };
-  save('bent-compass', { title: 'Bent Compass', bpm: 110, tuning: 'E', tunings: { bass: [48,43,38,33,28,23] }, seed: 21, feel: feel({ human: .8, bass: -2, drums: 1 }), riffs: [
+  save('bent-compass', { title: 'Bent Compass', removed: ['g1', 'g2'], bpm: 110, tuning: 'E', tunings: { bass: [48,43,38,33,28,23] }, seed: 21, feel: feel({ human: .8, bass: -2, drums: 1 }), riffs: [
     riff('Crooked groove', 2, { bass: groove, dr: drums }),
     riff('High answer', 2, { bass: answer, dr: { ...drums, cr: ['X...............','................'] } }),
     riff('Low break', 2, { bass: ['0:6.0S! 3:6.0xS 6:5.2S 8:6.3S 10:4.2+3.2xS 11:4.2S 14:5.0S', '0:6.0S! 2:6.0xS 5:5.2S 7:5.2xS 8:4.0S 10:4.2h 11:4.4 12:2.4+1.6S! 13:2.4+1.6xS 14:6.3S'], dr: { hat: 'x...x...x...x...', sn: '....X.......X...', k: ['X..x..X.X.......','X....x..X.x...x.'], t3: ['................','..............X.'] } }),
