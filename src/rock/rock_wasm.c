@@ -105,8 +105,20 @@ X(rk_amp) float *rk_amp(int n)          /* dry -> the finished sound, mono, in L
     static const double lev[3] = {.091, .083, .70}; memcpy(L, dry, sizeof(float) * n);
     if (role == 1) for (int i = 0; i < n; i++) L[i] *= 30; pf_pedals_front(&P, L, n); if (role == 1) for (int i = 0; i < n; i++) L[i] *= 1 / 30.f;
     if (role == 1) {
-        static float w[BLOCK]; double mix = pow(10, (-18 + 24 * set[GRIT]) / 20); for (int i = 0; i < n; i++) w[i] = L[i] * 5.f; pf_amp_process(&A, w, n);
-        for (int i = 0; i < n; i++) { double lo = run(&xo[1], run(&xo[0], L[i])), hi = w[i]; hi -= run(&xo[2], hi); double y = lo * 26 + mix * hi * 5.3; for (int k = 0; k < 4; k++) y = run(&beq[k], y); L[i] = (float)(.048 * y); }
+        /* Grit blends the upper band. Keep the slap transient at zero, without
+         * leaking the saturated amp. From halfway up use the original voicing. */
+        static float w[BLOCK];
+        double wet = fmin(1, 2 * set[GRIT]);
+        double mix = wet * pow(10, (-18 + 24 * set[GRIT]) / 20);
+        for (int i = 0; i < n; i++) w[i] = L[i] * 5.f;
+        pf_amp_process(&A, w, n);
+        for (int i = 0; i < n; i++) {
+            double lo = run(&xo[1], run(&xo[0], L[i])), hi = w[i];
+            hi -= run(&xo[2], hi);
+            double y = lo * 26 + (1 - wet) * (L[i] - lo) * 9 + mix * hi * 5.3;
+            for (int k = 0; k < 4; k++) y = run(&beq[k], y);
+            L[i] = (float)(.048 * y);
+        }
         pf_pedals_back(&P, L, n); return L;
     }
     int a = (int)set[AMP];

@@ -1,6 +1,6 @@
-import * as P from './perform.js?1798066979'; import * as HM from './harmony.js?1798066979'; import * as ST from './staff.js?1798066979';
-import { buildDesk } from './mixer.js?1798066979';
-const $ = (id) => document.getElementById(id), V = '1798066979', SR = 48000, clone = (x) => JSON.parse(JSON.stringify(x)), el = (t, o = {}, ...k) => { const e = Object.assign(document.createElement(t), o); e.append(...k); return e; };
+import * as P from './perform.js?1798067300'; import * as HM from './harmony.js?1798067300'; import * as ST from './staff.js?1798067300';
+import { buildDesk } from './mixer.js?1798067300';
+const $ = (id) => document.getElementById(id), V = '1798067300', SR = 48000, clone = (x) => JSON.parse(JSON.stringify(x)), el = (t, o = {}, ...k) => { const e = Object.assign(document.createElement(t), o); e.append(...k); return e; };
 const NAMES = { g1: 'Guitar 1', g2: 'Guitar 2', bass: 'Bass', drums: 'Drums', ...{ keys: 'Piano', strs: 'Strings', timp: 'Timpani', cello: 'Solo cello', nylon: 'Nylon guitar', choir: 'Choir', organ: 'Organ', bells: 'Bells', perc: 'Percussion' } }, PI = Object.fromEntries(P.PARTS.map((p, i) => [p, i])), ROLE = { bass: 1, drums: 2, keys: 3, strs: 4, timp: 5, cello: 4, nylon: 7, choir: 6, organ: 6, bells: 6, perc: 6 }, noted = P.noted, STR = { ...Object.fromEntries(P.EXTRA.map((p) => [p, P.LINES[p].length])), get g1() { return P.stringsOf('g1', S); }, get g2() { return P.stringsOf('g2', S); }, get bass() { return P.stringsOf('bass', S); } };
 const MARKS = [['p', 'Palm mute'], ['x', 'Dead note'], ['s', 'Slide'], ['h', 'Hammer / pull'], ['b', 'Bend 1'], ['B', 'Bend ½'], ['v', 'Vibrato'], ['d', 'Whammy dive'], ['r', 'Let ring'], ['|', 'New chord'], ['t', 'Tap'], ['S', 'Slap / pop'], ['n', 'Harmonic'], ['!', 'Accent'], ['.', 'Stop'], ['o', 'Wah open'], ['c', 'Wah closed']];
 // the piano and the strings have marks of their own; the letters a to g are notes there

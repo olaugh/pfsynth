@@ -51,6 +51,9 @@ sets how far a bend goes, and how much strings drift.
 strings, pops on the top two, `x` for muted slaps. The drums have a rock kit (five snares and three hi-hats to choose from; **Snare wires** and **Hat hiss** below 100 make them less noisy) and an electronic one. **Only in this riff** (beside Solo) gives a guitar or the bass its own amp settings and pedals in one riff. **Speed** sets a riff's tempo at its start and end in percent, and **Drums lead** lets the drummer move the time while the others follow. The **Show** buttons hide panels; `z` leaves only the score. Drag the edge of the side panel to resize it, or double-click it to fit the longest name.
 
 ## Pedals
+**Distortion** compensates for the extra gain as Drive increases. Start with Level at 50 for roughly the bypass volume. Level at zero silences the pedal.
+**Bass Grit** at zero leaves only the clean, equalized signal from the pedalboard. It blends in the driven amp up to 50, then boosts its level.
+
 In front of the amp: noise gate, compressor, wah, octave, fuzz, overdrive, distortion, phaser, vibe. After it: flanger, tremolo,
 chorus, delay. Sweeps and delay times are note lengths, so they stay in tempo. The wah can be parked, rock in time, open on each pick,
 follow how loud you play, or be **played**: put `o` (open) and `c` (closed) on steps and the foot moves between them.

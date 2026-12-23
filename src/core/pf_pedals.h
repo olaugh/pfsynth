@@ -14,7 +14,7 @@ typedef struct { double z[2 * PF_PED_TAPS]; int i; } pf_ped_line;
 typedef struct {
     double k[PF_PED_NUM][4], beat;     /* seconds a beat */
     const double *wah; int nwah, iw;   /* played wah: pairs {seconds, position 0 heel .. 1 toe} */
-    double sr; long frame; pf_amp w, d; double fir[PF_PED_TAPS];
+    double sr, dist_out; long frame; pf_amp w, d; double fir[PF_PED_TAPS];
     double ge, gg, ce, cg, olp1, olp2, oenv, osub, osign, olast, odc, dcu, f1, f2, fb, fdc, ft, h1, h2, t1, t2, dt; pf_ped_line up, dn;
     double ap[2][8][2], pfb, fl[2048], ffb, wp; int fi;
 } pf_pedals;
