@@ -41,7 +41,7 @@ async function ensureAudio() {
   starting = (async () => {
     const t0 = performance.now(); message('starting the sound...');
     ctx = PFPerf.context({ sampleRate: 44100, latencyHint: PFPerf.slow() ? 'playback' : 'interactive' });
-    await ctx.audioWorklet.addModule('sqt-worklet.js?v=1798065077');
+    await ctx.audioWorklet.addModule('sqt-worklet.js?v=1798068450');
     node = new AudioWorkletNode(ctx, 'sqt', { numberOfInputs: 0, outputChannelCount: [2] });
     node.connect(ctx.destination);
     const ready = new Promise((res, rej) => { node.port.onmessage = (e) => { if (e.data.type === 'ready') res(); else if (e.data.type === 'failed') rej(new Error(e.data.text)); else onWorklet(e.data); }; });
@@ -86,9 +86,52 @@ function autosave() {
 
 /* the song browser: songs/index.json (made by build.sh) holds the bundled songs as a tree; plus the autosave and the computer */
 let songIndex = null, browsePath = [], browseEntries = [];
+let fetching;
+async function catalog() {
+  if (!songIndex) {
+    fetching ||= fetch('songs/index.json', { cache: 'no-store' }).then(r => {
+      if (!r.ok) throw Error('Could not load the demo list');
+      return r.json();
+    });
+    try { songIndex = await fetching; } finally { fetching = null; }
+  }
+  return songIndex;
+}
+async function demos() {
+  const menu = document.getElementById('demos');
+  function add(node, group) {
+    if (node.songs.length) {
+      const opt = document.createElement('optgroup');
+      opt.label = group;
+      for (const s of node.songs) opt.append(new Option(s.title || s.file, s.file));
+      menu.append(opt);
+    }
+    for (const dir of Object.keys(node.dirs).sort()) add(node.dirs[dir], dir[0].toUpperCase() + dir.slice(1));
+  }
+  try { add(await catalog(), 'Examples'); }
+  catch { menu.options[0].textContent = 'Demo list unavailable'; return; }
+  menu.disabled = false;
+  menu.onchange = async () => {
+    const opt = menu.selectedOptions[0], file = opt.value;
+    if (!file) return;
+    menu.value = '';
+    if (ex.sqtw_ui_dirty() && !confirm('Open a demo and leave your current edits in autosave?')) return;
+    menu.disabled = true;
+    try { await openDemo(file, opt.text); } finally { menu.disabled = false; canvas.focus(); }
+  };
+}
+async function openDemo(file, label) {
+  try {
+    const r = await fetch('songs/' + file);
+    if (!r.ok) throw Error();
+    if (loadText(await r.text(), 'opened ' + label)) {
+      fileName = file.split('/').pop(); withString(fileName, p => ex.sqtw_ui_file(p));
+    }
+  } catch { message('Could not open ' + file); }
+}
 async function openBrowser(path) {
-  if (!songIndex) { try { songIndex = await (await fetch('songs/index.json', { cache: 'no-store' })).json(); } catch (e) { songIndex = { dirs: {}, songs: [] }; } }
-  let node = songIndex; for (const d of path) node = (node.dirs || {})[d] || { dirs: {}, songs: [] };
+  try { await catalog(); } catch { path = []; }
+  let node = songIndex || {}; for (const d of path) node = (node.dirs || {})[d] || { dirs: {}, songs: [] };
   browsePath = path; browseEntries = [];
   if (path.length) browseEntries.push({ kind: 'up', label: '../' });
   for (const d of Object.keys(node.dirs || {}).sort()) browseEntries.push({ kind: 'dir', name: d, label: d + '/' });
@@ -106,7 +149,7 @@ async function pickEntry(i) {
   else if (e.kind === 'computer') { fileInput.value = ''; fileInput.click(); }
   else if (e.kind === 'autosave') { try { loadText(localStorage.getItem('sqtracker-song'), 'your autosaved song'); fresh = false; } catch (err) { message('no autosave here'); } }
   else if (e.kind === 'earlier') loadText(e.text, 'your earlier song: ' + titleOf(e.text));
-  else if (e.kind === 'song') { const r = await fetch('songs/' + e.file); if (r.ok && loadText(await r.text(), 'opened ' + e.label)) { fileName = e.file.split('/').pop(); withString(fileName, (p) => ex.sqtw_ui_file(p)); } else if (!r.ok) message('could not fetch ' + e.file); }
+  else if (e.kind === 'song') await openDemo(e.file, e.label);
 }
 
 function loadText(text, label) {
@@ -121,7 +164,7 @@ fileInput.addEventListener('change', async () => {
 });
 
 function startRender() {
-  if (!renderWorker) renderWorker = new Worker('sqt-render.js?v=1798065077');
+  if (!renderWorker) renderWorker = new Worker('sqt-render.js?v=1798068450');
   ex.sqtw_ui_progress(0);
   renderWorker.onmessage = (e) => {
     const m = e.data;
@@ -146,6 +189,7 @@ function keyOf(code) {
 window.addEventListener('keydown', (e) => {
   if (!ex) return;
   if ((e.ctrlKey || e.metaKey) && !e.altKey && ['Equal', 'Minus', 'Digit0', 'NumpadAdd', 'NumpadSubtract'].includes(e.code)) { e.preventDefault(); e.code === 'Digit0' ? setSize(0) : step(/Minus|Subtract/.test(e.code) ? -1 : 1); return; }
+  if (e.target.id === 'demos') return;
   if (/^(SELECT|BUTTON)$/.test(e.target.tagName) && ['Space', 'Enter', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code)) return;   // the page's own controls
   if (e.code === 'F9') { e.preventDefault(); (e.target === canvas || e.target === document.body ? document.getElementById('zout').disabled ? document.getElementById('zin') : document.getElementById('zout') : canvas).focus(); return; }   // Tab belongs to the tracker
   if (!starting) ensureAudio();                    // the first key starts the sound (it needs a user gesture)
@@ -189,7 +233,7 @@ function frame(t) {
 
 (async function boot() {
   fit();
-  const file = await fetch('sqt.wasm?v=1798065077'); if (!file.ok) throw new Error(`sqt.wasm: ${file.status}`); wasmBytes = await file.arrayBuffer();
+  const file = await fetch('sqt.wasm?v=1798068450'); if (!file.ok) throw new Error(`sqt.wasm: ${file.status}`); wasmBytes = await file.arrayBuffer();
   let mem = null;
   const { instance } = await WebAssembly.instantiate(wasmBytes, { env, wasi_snapshot_preview1: wasi(() => mem) });
   ex = instance.exports; mem = ex.memory; ex._initialize(); ex.sqtw_ui_init();
@@ -200,5 +244,5 @@ function frame(t) {
   if (saved && loadText(saved, 'your last song (autosaved in this browser); Ctrl+N or New for an empty one')) fresh = false;
   else message(`Welcome to SQTracker. F1 help, Space play, Esc edit. ${bodies.length} body responses${bodies.length ? '' : ' (none found: bare strings)'}.`);
   PFPerf.mount({ el: document.getElementById('perf'), load: () => (audioReady && cpu >= 0 ? cpu : null), change: async () => { const was = ctx; if (starting) await starting; if (audioReady) { node.port.postMessage({ type: 'stop' }); ctx.close(); } audioReady = false; starting = ctx = node = null; cpu = -1; canvas.focus(); if (was) ensureAudio(); } });
-  canvas.focus(); requestAnimationFrame(frame);
+  demos(); canvas.focus(); requestAnimationFrame(frame);
 })().catch((e) => { console.error(e); document.getElementById('note').textContent = 'SQTracker could not start (' + e.message + '). Check the connection and reload the page.'; });

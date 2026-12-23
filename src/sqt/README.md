@@ -13,8 +13,9 @@ make sqt-web && python3 -m http.server -b 127.0.0.1 -d build/sqt-web 8777    # t
 ```
 
 Songs: the built-in demo, *Rosin* (an original piece written to show the techniques); `songs/bach-prelude-bwv1007.sqt` (the cello alone, the Prelude's
-first bars); and `songs/quartets/`: 14 movements by Haydn, Mozart, Beethoven, Debussy and Ravel from the OpenScore String Quartets corpus (CC0;
+first bars); and `songs/quartets/`: 196 movements and six arrangements from the OpenScore String Quartets corpus (CC0;
 `tools/sqt_import.py` converts any other MusicXML quartet).
+The browser’s **Demo songs** menu groups all 204 scores by composer and collection.
 Open (the button, Ctrl+O or `/open`) shows them as a list by folder and title; the web page adds the autosave and your computer.
 
 ## The screen
