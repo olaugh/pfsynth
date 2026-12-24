@@ -4,11 +4,27 @@ header{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px 1
 button,input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 10px;min-height:28px}button{cursor:pointer;white-space:nowrap}button:hover{background:#3d4a58}button:disabled{opacity:.45;cursor:default}input[type=number]{width:62px;padding-right:2px}input[type=range]{accent-color:var(--go);padding:0;border:0;background:none}input[type=checkbox]{min-height:0}
 .go{background:var(--go);border-color:var(--go);color:#231a05;font-weight:600}.go:hover{background:#ffc961}.on{background:#d9705c;border-color:#d9705c;color:#fff}.on:hover{background:#e58370}:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
 main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}#hands{display:grid;grid-template-columns:auto minmax(250px,1fr) minmax(300px,1.2fr);gap:14px 34px;padding:14px 18px;align-items:start}#platter{display:flex;flex-direction:column;gap:8px;align-items:center}#deck{width:264px;height:264px;touch-action:none;cursor:grab;border-radius:50%}#deck:active{cursor:grabbing}.row{display:flex;gap:7px 10px;align-items:center;flex-wrap:wrap}
-#mixer{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding-top:8px}.big select{min-width:150px}#fader{position:relative;width:min(100%,300px);height:46px;border-radius:5px;background:var(--deep);border:1px solid var(--line);touch-action:none;cursor:pointer}#fader::before{content:"";position:absolute;left:14px;right:14px;top:21px;height:3px;background:#465463;border-radius:2px}#fader i{position:absolute;top:5px;width:22px;height:34px;border-radius:3px;background:linear-gradient(90deg,#c8d2da 45%,#28313b 45% 55%,#c8d2da 55%);left:calc(100% - 36px)}
-#mixer p{margin:0;color:var(--dim)}#now{font-variant-numeric:tabular-nums;color:var(--ink)!important}kbd{font:12px ui-monospace,Menlo,monospace;background:var(--deep);border:1px solid var(--line);border-radius:3px;padding:0 5px}
+#mixer{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding-top:8px}.big select{min-width:150px}
+#mixer p{margin:0;color:var(--dim)}#now{font-variant-numeric:tabular-nums;color:var(--ink)!important}
 #knobs{display:grid;grid-template-columns:1fr 1fr;gap:3px 22px;padding-top:6px}.par{display:grid;grid-template-columns:84px 1fr 42px;gap:8px;min-height:27px}.par input{width:100%;min-width:0}.par output,#speedo{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
 #write{flex:1;min-height:330px;display:flex;flex-direction:column;gap:9px;padding:10px 18px 8px;background:var(--deep)}#tools button[aria-checked=true]{background:var(--sel);border-color:var(--sel)}#tools{gap:5px}#chart{flex:1;min-height:210px;width:100%;touch-action:none;cursor:crosshair;border-radius:4px}#hint{margin:0;color:var(--dim);min-height:19px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;max-width:780px;width:calc(100vw - 32px);max-height:88vh;overflow:auto;padding:14px 22px}dialog::backdrop{background:#0009}dialog h2{font-size:16px}dialog a{color:var(--go)}td{padding:2px 12px 2px 0;vertical-align:top}td:first-child{white-space:nowrap;font-weight:600}.fine{color:var(--dim)}
 @media(max-width:1000px){#hands{grid-template-columns:auto 1fr}#knobs{grid-column:1/3}}@media(max-width:640px){#hands{grid-template-columns:1fr}#knobs{grid-column:auto;grid-template-columns:1fr}}
 
 .home { color: #a3b1be; font-size: 13px; }
+
+[hidden],#missing:empty{display:none!important}
+#sound,#beat{min-width:0;max-width:155px;text-overflow:ellipsis}
+#missing{color:var(--go)}
+#laneTools{color:var(--dim);font-size:12px}
+#laneTools b{color:var(--go);font-size:13px}
+#laneTools button{min-height:24px;padding:2px 8px}
+#write{min-height:390px}
+#chart{min-height:210px}
+@media(min-width:1001px) and (max-height:830px){
+  #hands{padding-block:8px;gap:10px 24px}
+  #deck{width:216px;height:216px}
+  #write{min-height:296px;gap:6px;padding-block:6px}
+  #chart{min-height:150px}
+  #mixer{gap:6px}
+}

@@ -24,6 +24,10 @@ calculated in the browser; there are no samples.
 - **Size** and **Width** (Auto / Fit / by hand). The selected step keeps its place on screen.
 
 ## Piano, strings, choir and the rest
+Select a part under **Effects** and use **Remove from the song** to remove it from every riff. **Undo** restores the notes.
+**Add part…** brings back an empty part. Keep at least one player. The optional `removed` list names absent core parts
+(`g1`, `g2`, `bass`, `drums`). For example, Bent Compass has `"removed": ["g1", "g2"]`.
+
 **Add part…** gives the song a piano, strings, timpani, a solo cello, a classical guitar, a choir, an organ, bells or percussion, under the bass. They stand on the same steps as the tab and go through the same performance (tempo changes, drift, "drums lead"), so they stay with the band.
 - **Notes**: `a`-`g` (nearest to the line's last note, following the key signature), `1`-`8` octave, `+` `-` semitone, Enter for a list, Chords… for voicings. Copy steps of a guitar and paste them here to double it: each note goes to a line that can play it.
 - A note lasts until the next one on **its line**; `0` ends it, `.` ends all lines, and the end of the riff ends everything.
@@ -45,12 +49,15 @@ calculated in the browser; there are no samples.
 In the file: `mix.keys` / `strs` / `timp` / `cello` / `nylon` / `choir` / `organ` / `bells` / `perc` say that a song has the part, the same names in a riff are text like the tabs, `step:line.midi+line.midi`, marks, `~20` to `~100` for the dynamic, and `line.0` where a note ends. Songs without these parts are written as before.
 
 ## Tunings, meters, basses
-Six-string tunings, DADGAD, open D, FACGCE, and two 7-string tunings that bring a 5-string bass. **Fine tuning…** offsets each string by cents,
+**Instruments…** sets the number of strings and open pitches separately for Guitar 1, Guitar 2 and Bass: 4–7 strings on guitar, 4–6 on bass, with presets and a note selector for each string. Changing tuning keeps the written fret numbers; removing strings with notes is blocked until those notes are moved. The **All presets** menu sets all three instruments together. Old files retain their original linked tuning; independent settings are saved as `tunings` arrays of MIDI open pitches, highest string first. **Fine tuning…** offsets each string by cents,
 sets how far a bend goes, and how much strings drift.
 **Time** sets a riff's time signature, 2/4 to 12/8; "other…" takes any number of beats (in the file: `beats`, with `sub` 6 for 6/8, 9/8, 12/8, where the tempo counts dotted quarters). **Key** sets the key signature for the song (`key`: sharps +, flats -) or only for one riff (`riff.key`); without it, the key that fits most notes is used. It changes names and notation, never the sound. The bass is played with fingers, a pick, or slapped: thumb on the low
 strings, pops on the top two, `x` for muted slaps. The drums have a rock kit (five snares and three hi-hats to choose from; **Snare wires** and **Hat hiss** below 100 make them less noisy) and an electronic one. **Only in this riff** (beside Solo) gives a guitar or the bass its own amp settings and pedals in one riff. **Speed** sets a riff's tempo at its start and end in percent, and **Drums lead** lets the drummer move the time while the others follow. The **Show** buttons hide panels; `z` leaves only the score. Drag the edge of the side panel to resize it, or double-click it to fit the longest name.
 
 ## Pedals
+**Distortion** compensates for the extra gain as Drive increases. Start with Level at 50 for roughly the bypass volume. Level at zero silences the pedal.
+**Bass Grit** at zero leaves only the clean, equalized signal from the pedalboard. It blends in the driven amp up to 50, then boosts its level.
+
 In front of the amp: noise gate, compressor, wah, octave, fuzz, overdrive, distortion, phaser, vibe. After it: flanger, tremolo,
 chorus, delay. Sweeps and delay times are note lengths, so they stay in tempo. The wah can be parked, rock in time, open on each pick,
 follow how loud you play, or be **played**: put `o` (open) and `c` (closed) on steps and the foot moves between them.

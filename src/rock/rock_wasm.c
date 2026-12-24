@@ -13,12 +13,12 @@
 #define X(n) __attribute__((export_name(#n)))
 #define SR 48000.
 #define BLOCK 4800
-enum { AMP, GAIN, BASS, MID, TREBLE, GRIT = 11, PICK, STYLE, SIDE, TUNE, BEAT = 21, G7, KIT, BTUNE, HATS = BTUNE + 5, SNARES, RATTLE, SIZZLE, NSET, PEDALS = 100 };
+enum { AMP, GAIN, BASS, MID, TREBLE, GRIT = 11, PICK, STYLE, SIDE, TUNE, BEAT = 21, G7, KIT, BTUNE, HATS = BTUNE + 5, SNARES, RATTLE, SIZZLE, BTUNE6, NSET, PEDALS = 100 };
 static int role; static double set[NSET];
 static pf_hand H; static pf_grind G; static pf_amp A; static pf_pedals P; static double *wah; static int cap_w; static pf_kit K;
 static double *notes; static int cap_n; static double *curves; static int cap_c; static pf_hand_note *hn;
 static float dry[BLOCK], L[BLOCK], R[BLOCK];
-static void *bass; static pf_note *bn; static pf_score bs; static signed char btun[5] = {43, 38, 33, 28, 23};
+static void *bass; static pf_note *bn; static pf_score bs; static signed char btun[6] = {43, 38, 33, 28, 23, 18};
 static pf_drum_voice ev[PF_KIT_NUM + 1]; static unsigned eseed;
 typedef struct { double b0, b1, b2, a1, a2, z1, z2; } bq; static bq xo[4], beq[4];
 static struct { double t, vel; int drum; } *hits; static int nh, ih; static long pos;
@@ -86,9 +86,9 @@ X(rk_load) void rk_load(int n, double dur)
         pf_hand_load(&H, hn, n, curves); pf_grind_reset(&G); pf_amp_reset(&A); pf_pedals_reset(&P);
     } else if (role == 1) {
         const pf_instrument *I = &pf_instrument_guitar; free(bn); bn = calloc(n + 1, sizeof *bn);
-        bhand(); int five = set[BTUNE + 4] > 0; for (int i = 0; i < 5; i++) btun[i] = (signed char)(set[BTUNE + i] > 0 ? set[BTUNE + i] : i < 4 ? set[TUNE + 2 + i] - 12 : 23);
+        bhand(); int five = set[BTUNE + 4] > 0, six = set[BTUNE6] > 0; btun[5] = (signed char)(six ? set[BTUNE6] : 18); for (int i = 0; i < 5; i++) btun[i] = (signed char)(set[BTUNE + i] > 0 ? set[BTUNE + i] : i < 4 ? set[TUNE + 2 + i] - 12 : 23);
         for (int i = 0; i < n; i++) { const double *q = notes + 13 * i; pf_note *b = &bn[i]; b->start = q[0]; b->end = q[1]; b->string = (signed char)q[2]; b->pitch = (float)q[3]; b->fret = (signed char)lround(b->pitch - btun[b->string - 1]); b->finger = -1; b->velocity = (int)fmax(1, fmin(127, 127 * q[4])); b->articulation = (int)q[9] % 100; if (q[9] >= 100) b->flags = PF_FLAG_BASS_DEAD; }
-        memset(&bs, 0, sizeof bs); bs.notes = bn; bs.n_notes = n; bs.tuning = btun; bs.n_strings = 4 + five; bs.duration = dur; I->load(bass, &bs); I->seek(bass, 0); pf_amp_reset(&A); pf_pedals_reset(&P);
+        memset(&bs, 0, sizeof bs); bs.notes = bn; bs.n_notes = n; bs.tuning = btun; bs.n_strings = 4 + five + six; bs.duration = dur; I->load(bass, &bs); I->seek(bass, 0); pf_amp_reset(&A); pf_pedals_reset(&P);
     } else {
         free(hits); hits = malloc(sizeof *hits * (n + 1)); for (int i = 0; i < n; i++) { hits[i].t = notes[3 * i]; hits[i].drum = (int)notes[3 * i + 1]; hits[i].vel = notes[3 * i + 2]; } nh = n; ih = 0; unsigned s = K.rng; pf_kit_init(&K, SR, s >> 8); memset(ev, 0, sizeof ev);
     }
@@ -105,8 +105,20 @@ X(rk_amp) float *rk_amp(int n)          /* dry -> the finished sound, mono, in L
     static const double lev[3] = {.091, .083, .70}; memcpy(L, dry, sizeof(float) * n);
     if (role == 1) for (int i = 0; i < n; i++) L[i] *= 30; pf_pedals_front(&P, L, n); if (role == 1) for (int i = 0; i < n; i++) L[i] *= 1 / 30.f;
     if (role == 1) {
-        static float w[BLOCK]; double mix = pow(10, (-18 + 24 * set[GRIT]) / 20); for (int i = 0; i < n; i++) w[i] = L[i] * 5.f; pf_amp_process(&A, w, n);
-        for (int i = 0; i < n; i++) { double lo = run(&xo[1], run(&xo[0], L[i])), hi = w[i]; hi -= run(&xo[2], hi); double y = lo * 26 + mix * hi * 5.3; for (int k = 0; k < 4; k++) y = run(&beq[k], y); L[i] = (float)(.048 * y); }
+        /* Grit blends the upper band. Keep the slap transient at zero, without
+         * leaking the saturated amp. From halfway up use the original voicing. */
+        static float w[BLOCK];
+        double wet = fmin(1, 2 * set[GRIT]);
+        double mix = wet * pow(10, (-18 + 24 * set[GRIT]) / 20);
+        for (int i = 0; i < n; i++) w[i] = L[i] * 5.f;
+        pf_amp_process(&A, w, n);
+        for (int i = 0; i < n; i++) {
+            double lo = run(&xo[1], run(&xo[0], L[i])), hi = w[i];
+            hi -= run(&xo[2], hi);
+            double y = lo * 26 + (1 - wet) * (L[i] - lo) * 9 + mix * hi * 5.3;
+            for (int k = 0; k < 4; k++) y = run(&beq[k], y);
+            L[i] = (float)(.048 * y);
+        }
         pf_pedals_back(&P, L, n); return L;
     }
     int a = (int)set[AMP];

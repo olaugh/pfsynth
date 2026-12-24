@@ -14,7 +14,14 @@ void pf_pedals_reset(pf_pedals *p)
 void pf_pedals_update(pf_pedals *p)
 {
     int m = (int)p->k[PF_PED_WAH][1]; p->w.model = p->d.model = 0; p->w.cab = p->d.cab = 0; p->w.pedal = 0; p->w.wah = m == 2 ? 3 : m == 3 ? 4 : 1; p->w.wah_range = p->k[PF_PED_WAH][2]; if (m == 2 || m == 3) p->w.wah_pos = .1; pf_amp_update(&p->w);
-    p->d.wah = 0; p->d.pedal = 1; p->d.drive = p->k[PF_PED_DIST][1]; p->d.tone = p->k[PF_PED_DIST][2]; p->d.level = p->k[PF_PED_DIST][3]; pf_amp_update(&p->d);
+    p->d.wah = 0; p->d.pedal = 1; p->d.drive = p->k[PF_PED_DIST][1]; p->d.tone = p->k[PF_PED_DIST][2]; p->d.level = .5; pf_amp_update(&p->d);
+    /* Match the pedal to bypass before the amp. As the diodes saturate, raising
+     * Drive adds less gain. Level at noon is nominal, zero mutes the pedal. */
+    static const double trim_db[] = {4.5, 18, 28, 31.5, 33};
+    double pos = 4 * fmax(0, fmin(1, p->d.drive));
+    int i = pos < 4 ? (int)pos : 3;
+    double db = trim_db[i] + (pos - i) * (trim_db[i + 1] - trim_db[i]);
+    p->dist_out = 2 * p->k[PF_PED_DIST][3] * pow(10, -db / 20) / DI;
 }
 void pf_pedals_init(pf_pedals *p, double sr)
 {
@@ -65,7 +72,7 @@ void pf_pedals_front(pf_pedals *p, float *x, int n)
         for (int o = 0; o < OS; o++) { double s = 0; for (int j = 0; j < PF_PED_TAPS / OS; j++) s += z[j] * p->fir[j * OS + o]; put(&p->dn, dirt(p, s)); }
         double y = 0; z = p->dn.z + p->dn.i; for (int j = 0; j < PF_PED_TAPS; j++) y += z[j] * p->fir[j]; x[i] = (float)(y / OS);
     }
-    if (ON(PF_PED_DIST)) { for (int i = 0; i < n; i++) x[i] *= DI; pf_amp_process(&p->d, x, n); for (int i = 0; i < n; i++) x[i] *= (float)(1 / DI); }
+    if (ON(PF_PED_DIST)) { for (int i = 0; i < n; i++) x[i] *= DI; pf_amp_process(&p->d, x, n); for (int i = 0; i < n; i++) x[i] *= (float)p->dist_out; }
     if (ON(PF_PED_PHASER)) {     /* four all-pass stages, mixed half and half: two notches that travel */
         const double *k = p->k[PF_PED_PHASER]; double c = 0; for (int i = 0; i < n; i++) { if (!(i & 15)) { double l = sin(2 * PI * phase(p, p->frame + i, k[1])), f = sweep(620, 1.7 * k[2], l), t = tan(PI * f / sr); c = (t - 1) / (t + 1); }
             double v = x[i] + .75 * k[3] * p->pfb; for (int s = 0; s < 4; s++) { double *q = p->ap[0][s], y = c * v + q[0] - c * q[1]; q[0] = v; q[1] = y; v = y; } p->pfb = tanh(v); x[i] = (float)(.62 * (x[i] + v)); } }
