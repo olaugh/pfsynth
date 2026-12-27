@@ -29,47 +29,40 @@ export const changes = {
 export const mapped = m => m!==37 && m<=55
 export const pdfBar = (m,pass) => m>=38 ? m+14 : m>=21 && m<=35 && pass===2 ? m+16 : m
 
-// Read only the exact six-page Sibelius export. Never execute PDF contents.
-export async function readTab(bytes) {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
-  if (Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('') !==
-    'b649f6300b33456aa01df271b82ffd094b079cfb99bd336facaeead417873c03')
-    throw Error('Choose the original December 2012 PDF from the link.')
-  const rows = [[573.58,456.07,335.62,213.78,103.09],[669.07,548.93,428.01,312.83,195.02,88.52],
-    [672.79,559.47,446.93,335.47,209.28,88.52],[675.89,545.83,423.67,308.49,196.26,88.52],
-    [673.41,548.93,432.04,319.34,196.88,88.52],[682.71,561.49,440.26,320.43,207.88,88.52]]
-  const decode = a => new TextDecoder('latin1').decode(a)
-  const file=decode(bytes), result=[null]
-  let page=0
-  for(const m of file.matchAll(/\bstream\r?\n/g)){
-    const start=m.index+m[0].length
-    const data=bytes.slice(start,file.indexOf('endstream',start)-1)
-    if(new Uint8Array(data)[0]!==120) continue
-    const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'))
-    const content=decode(await new Response(stream).arrayBuffer()).replace(/\s+/g,' ')
-    if(!content.includes('52 0 0 52 0 0 Tm')) continue
-    const glyphs=[...content.matchAll(/([\d.]+) ([\d.]+) cm BT (?:[-.\d]+ Tc )?52 0 0 52 0 0 Tm \/F\d.0 1 Tf \((\d+)\) Tj/g)]
-    for(const y of rows[page++]){
-      const line=glyphs.filter(g=>Math.abs(y-18.6-g[2])<20).sort((a,b)=>a[1]-b[1])
-        .map(g=>({string:1+Math.round((y-g[2])/7.441),fret:+g[3]}))
-      const n=line.length===49?25:24
-      result.push(line.slice(0,n),line.slice(n))
-    }
-    if(page===6) break
-  }
-  return result
+// Revoice the Mutopia performance in place by choosing a hand position.
+// Keep unchanged plucks fixed. In the higher passages use the open G for
+// the crossing in bars 5–6, then keep the thumb in position in 7–8.
+function position(m,i,pitch){
+  if(m===5 && pitch===55)return 0
+  if(m===6)return pitch===55?0:4
+  if(m===5 || m===7 || m===8)return 9
+  if(m>=10 && m<=13)return 10
+  if(m===14 || m===15)return 8
+  if(m===16 || m===43)return 6
+  if(m===26 && i<16)return 10
+  return m===26 || m===27 || m>=54 ? 2 : 0
 }
-export function applyTab(bars,tab,tuning) {
+export function applyTab(bars,tuning) {
   const profiles=new Map(bars.flatMap(b=>b.notes.map(n=>[n.string+'-'+n.pitch,n.loadingProfile])))
   const result=[]
   for(const b of bars){
-    const a=tab[b.pdf]
-    if(b.pdf && a?.length!==b.notes.length) throw Error('Bar length mismatch at '+b.pdf)
     b.notes.forEach((n,i)=>{
-      if(!b.pdf){result.push({...n});return}
-      const {string,fret}=a[i], pitch=tuning[string-1]+fret
-      const kind=pitch!==n.pitch?'p':string!==n.string?'s':'.'
-      if(kind!==(changes[b.m]?.[i]??'.')) throw Error('Comparison mismatch at bar '+b.m+' attack '+(i+1))
+      const kind=b.mask[i]
+      if(!kind || kind==='.'){result.push({...n});return}
+      let pitch=n.pitch
+      if(kind==='p'){
+        // Hold the upper tremolo, drop the thumb an octave, or shift
+        // the chromatic turn one thumb stroke earlier.
+        if(b.m===31)pitch=b.notes[1].pitch
+        else if(b.m===44)pitch-=12
+        else if(b.m===45)pitch+=i<16?1:-1
+        else throw Error('Unexpected pitch change')
+      }
+      const center=kind==="p" ? Math.max(0,pitch-tuning[n.string-1]) : position(b.m,i,pitch)
+      const candidates=tuning.map((open,k)=>({string:k+1,fret:pitch-open}))
+        .filter(v=>v.fret>=0 && v.fret<=19 && (kind!=='s'||v.string!==n.string))
+        .sort((a,b)=>Math.abs(a.fret-center)-Math.abs(b.fret-center))
+      const {string,fret}=candidates[0]
       result.push({...n,string,fret,pitch,finger:string===n.string&&pitch===n.pitch?n.finger:-1,
         loadingProfile:profiles.get(string+'-'+pitch) ?? (pitch===n.pitch?n.loadingProfile:undefined)})
     })

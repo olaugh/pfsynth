@@ -1,5 +1,5 @@
 import {preparePerformance} from '../performance.js'
-import {changes,mapped,pdfBar,readTab,applyTab} from './comparison.js'
+import {changes,mapped,pdfBar,applyTab} from './comparison.js?v=3'
 const $=id=>document.getElementById(id), press=(id,v)=>$(id).setAttribute('aria-pressed',v)
 const bars=[],passes={},pitchSteps=[]
 let score,alt,index=2,t=0,playing=false,loop=false,other=false,ctx,node,ready,last=-1
@@ -11,12 +11,7 @@ async function fetchData(url){
  if(!r.ok)throw Error('Cannot load '+url)
  return r
 }
-async function loadPDF(bytes,select=true){
- alt=applyTab(bars,await readTab(bytes),score.tuning)
- $('import').textContent='PDF loaded · Tap a fret in either row to select that tab and seek.'
- $('status').textContent=''
- selectTab(select)
-}
+let comparing=false,loading=false
 async function init(){
  score=preparePerformance(await (await fetchData('../pieces/tarrega-recuerdos/score.json')).json())
  score.notes.forEach((n,j)=>{
@@ -29,6 +24,9 @@ async function init(){
   }
   bars.at(-1).notes.push(n)
  })
+ alt=applyTab(bars,score.tuning)
+ other=new URLSearchParams(location.search).has('pick')
+ press('ours',!other);press('theirs',other)
  bars[0].start=0
  bars.forEach((b,i)=>{
   b.changed=b.notes.flatMap((n,j)=>b.mask[j]==='p'?[j]:[])
@@ -45,17 +43,17 @@ async function init(){
  })
  $('seek').max=score.duration
  $('status').textContent=''
- go(index)
  $('play').disabled=false
- if(['localhost','127.0.0.1'].includes(location.hostname)&&location.search.includes('local')){
-  await loadPDF(await (await fetchData('../../tab.pdf')).arrayBuffer(),new URLSearchParams(location.search).has('pick'))
- }
+ go(index)
 }
 function draw(){
  const b=bars[index],w=Math.max(325,$('sheet').clientWidth),left=24,dx=(w-left-4)/b.notes.length
  const dy=w<550?20:22,H=dy*6+38
  const x=i=>left+(i+.5)*dx
  $('bar').value=index
+ $('both').disabled=!b.pdf || $('play').disabled && !ready
+ $('order').textContent=comparing?(other?'2 / 2 · 14domino’s pick':'1 / 2 · pfsynth'):
+   !b.pdf?'No alternate bar here.':b.mask?'pfsynth → 14domino’s pick':'Same notes and positions in this bar.'
  Array.from($('map').children).forEach((el,i)=>el.classList.toggle('on',i===index))
  const count=alt&&b.pdf?2:1
  let s='<svg viewBox="0 0 '+w+' '+(count*H+21)+'" role="img" aria-label="Tab, high E at top">'
@@ -113,11 +111,9 @@ function update(){
  $('cursor').removeAttribute('opacity')
  $('pitchBox').hidden=!b.changed.length
  if(b.changed.length){
-  // Report the measured intervals even when the visitor hasn't opened the PDF.
   const j=b.changed.find(k=>k>=i)??b.changed.at(-1)
   const n=b.notes[j], step=b.offset+j
-  const delta=alt ? alt[step].pitch-n.pitch :
-    b.m===31 ? 2 : b.m===44 ? -12 : j<16 ? 1 : -1
+  const delta=alt[step].pitch-n.pitch
   const target=n.pitch+delta
   const direction=delta>0?'higher':'lower'
   const distance={1:'one semitone',2:'two semitones',12:'one octave'}[Math.abs(delta)]
@@ -139,7 +135,18 @@ function go(i){
  draw();seek(t)
 }
 function tick(v){
- if(!playing)return
+ if(!playing||loading)return
+ if(comparing && v>=bars[index].end){
+  t=bars[index].start
+  if(!other)selectTab(true)
+  else {
+   comparing=false
+   playing=false
+   $('play').textContent='▶ Play'
+   selectTab(false)
+  }
+  return
+ }
  if(loop&&v>=bars[index].end){seek(bars[index].start);return}
  t=v
  if(v>=bars[index].end&&index<bars.length-1){index++;draw()}
@@ -168,7 +175,7 @@ async function audio(){
     ready=true;load();resolve()
    }
    if(d.type==='error'){error(d.text);reject(Error(d.text))}
-   if(d.type==='loaded'&&!d.ok)error('Score load failed.')
+   if(d.type==='loaded'){loading=false;if(!d.ok)error('Score load failed.')}
    if(d.type==='tick')tick(d.t)
    if(d.type==='end'){if(loop){seek(bars[index].start);node.port.postMessage({type:'play'})}else{toggle(false);go(0)}}
   }
@@ -177,21 +184,31 @@ async function audio(){
 }
 function load(){
  if(!ready)return
- const notes=(other?alt:score.notes).map(n=>['a','m','i'].includes(n.pluck)?{...n,pluck_position:.22,pluck_tilt:(n.pluck_tilt??0)-1.6}:n)
+ loading=true
+ const source=other?alt:score.notes
+ const b=bars[index]
+ const notes=(comparing?source.slice(b.offset,b.offset+b.notes.length):source).map(n=>['a','m','i'].includes(n.pluck)?{...n,pluck_position:.22,pluck_tilt:(n.pluck_tilt??0)-1.6}:n)
  node.port.postMessage({type:'score',notes,duration:score.duration,loadingProfiles:score.loadingProfiles,tuning:score.tuning,seek:t})
  if(playing)node.port.postMessage({type:'play'})
 }
 async function toggle(v){
  $('play').disabled=true
+ $('both').disabled=true
  try{
   if(!ready)await audio()
   await ctx.resume()
   playing=v
   node.port.postMessage({type:v?'play':'pause'})
   $('play').textContent=v?'Pause':'▶ Play'
- }catch(e){error(e)}finally{$('play').disabled=false}
+ }catch(e){error(e)}finally{$('play').disabled=false;$('both').disabled=!bars[index].pdf}
+}
+function cancelPair(){
+ if(!comparing)return
+ comparing=false
+ draw();load()
 }
 function step(dir,onlyPitch){
+ cancelPair()
  if(!score)return
  const current=bars[index].offset+last
  const slot=onlyPitch
@@ -210,7 +227,18 @@ window.addEventListener('keydown',e=>{
  e.preventDefault()
  step(e.key==='ArrowLeft'?-1:1,false)
 })
+$('both').onclick=()=>{
+ loop=false;press('loop',false)
+ comparing=true
+ t=bars[index].start
+ selectTab(false)
+ if(!playing)toggle(true)
+}
 $('play').onclick=()=>toggle(!playing)
+for(const id of ['ours','theirs','sheet','nav','map','seek','loop']){
+ $(id).addEventListener(id==='seek'?'input':'click',cancelPair,true)
+}
+$('bar').addEventListener('change',cancelPair,true)
 $('loop').onclick=()=>press('loop',loop=!loop)
 $('next').onclick=()=>go(index+1)
 $('back').onclick=()=>go(index-1)
@@ -223,27 +251,12 @@ $('jump').onclick=()=>{
  }
 }
 function selectTab(usePDF){
- if(!score)return
+ if(!alt)return
  other=usePDF
  press('ours',!other);press('theirs',other)
  draw();load()
 }
 $('ours').onclick=()=>selectTab(false)
-$('theirs').onclick=()=>{
- if(alt)return selectTab(true)
- $('source').click()
-}
-$('source').onchange=async e=>{
- const file=e.target.files[0]
- if(!file)return
- e.target.value=''
- try{
-  if(!score)await initialized
-  await loadPDF(await file.arrayBuffer())
- }catch(err){
-  $('fileError').textContent=err.message+' Click 14domino’s pick to retry.'
- }
-}
+$('theirs').onclick=()=>selectTab(true)
 window.onresize=()=>{if(bars.length)draw()}
-const initialized=init()
-initialized.catch(error)
+init().catch(error)

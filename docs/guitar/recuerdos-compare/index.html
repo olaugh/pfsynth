@@ -14,7 +14,7 @@ time,#detail{font:14px ui-monospace,monospace}#controls{border-top:1px solid var
 .s{color:var(--gold)}.p{color:var(--rose)}.dot{color:var(--mint)}small{color:#acbebe}
 #sheet{margin:12px 0}svg{display:block;width:100%;touch-action:pan-y;cursor:pointer}
 #detail{line-height:1.6;min-height:28px;color:#eaf1ed}#status{color:var(--gold)}
-#nav{justify-content:space-between}footer,details,.note{font-size:14px;color:#b7c6c7}summary{cursor:pointer}#import{margin:14px 0}#source{max-width:100%}
+#nav{justify-content:space-between}footer,details,.note{font-size:14px;color:#b7c6c7}summary{cursor:pointer}#listen{margin:14px 0}#both{border-color:var(--mint);color:var(--mint)}
 @media(max-width:620px){main{padding:18px 10px}section{padding:10px}.row{gap:6px}button,select,.file{padding:7px 9px}#map{gap:1px}#seek{order:3;flex-basis:100%}#detail{min-height:50px}#clock{margin-left:auto}#nav select{max-width:calc(100% - 86px)}#controls small:last-child{width:100%;margin-top:6px}}
 #pitchNav{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 #pitchNav button{color:var(--rose);border-color:#8c5551}
@@ -29,14 +29,13 @@ time,#detail{font:14px ui-monospace,monospace}#controls{border-top:1px solid var
 <main>
 <header><a href="../">← pfsynth / guitar</a><small>Francisco Tárrega · 3/4</small></header>
 <h1>Recuerdos de la Alhambra</h1>
-<p>Our fingering alongside Carl Brown’s tab, suggested by 14domino.</p>
+<p>Our fingering alongside the changes in <a href="https://guitarlessons365.com/scores/dec2012/RecuerdosdelaAlhambraTAB.pdf" target="_blank" rel="noopener">Carl Brown’s tab</a>, suggested by 14domino.</p>
 <div class="row note"><span class="s">◆ 349 string changes</span> · <span class="p">▲ 17 pitch changes</span> · 935 matches across 54 shared bars, counting each once.</div>
 <section>
 <div class="row"><button id="play" disabled>▶ Play</button><input id="seek" type="range" min="0" step=".001" aria-label="Performance time"><time id="clock"></time><button id="loop" aria-pressed="false">Loop bar</button></div>
 <div class="row" id="controls"><small>Play</small><button id="ours" aria-pressed="true">pfsynth</button><button id="theirs" aria-pressed="false">14domino’s pick</button>
 <small class="dot" style="margin-left:auto">Russell tone fit</small></div>
-<div id="import" class="note" role="status">For the second row, <a href="https://guitarlessons365.com/scores/dec2012/RecuerdosdelaAlhambraTAB.pdf" target="_blank" rel="noopener">save Carl Brown’s PDF ↗</a> and click <b>14domino’s pick</b> to open it. The file stays on your device. <span class="p" id="fileError"></span></div>
-<input hidden type="file" accept=".pdf,application/pdf" id="source">
+<div id="listen" class="row"><button id="both" disabled>▶ Hear both · this bar</button><span class="note" role="status" id="order"></span></div>
 <div id="map" aria-label="Performance bars"></div>
 <div class="row" id="nav"><button id="back" aria-label="Previous bar">←</button><select id="bar" aria-label="Performance bar"></select><button id="next" aria-label="Next bar">→</button><select id="filter" aria-label="Difference type"><option value="">All changes</option><option value="p">Pitch</option><option value="s">String</option></select><button id="jump">Next change ↗</button></div>
 <div class="row" id="pitchNav"><small>Pitch differences</small><button id="prevPitch">← Previous pitch</button><button id="nextPitch">Next pitch →</button></div>
@@ -48,7 +47,7 @@ time,#detail{font:14px ui-monospace,monospace}#controls{border-top:1px solid var
 </section>
 <details><summary>How to read and hear the comparison</summary>
 <p>Tap either tab to select it and seek to that fret. Previous and Next pitch pause on each changed attack, including repeated notes. Use the left and right arrow keys to step one pluck at a time. Diamonds mark a different string for the same pitch. Triangles mark different pitches. The strip follows all 128 performed bars. Its height shows how many attacks changed. The tab numbers follow the source editions, so they can repeat.</p>
-<p>Both parts use the same pfsynth performance timing, dynamics and guitar body. The alternative keeps our releases unless another note needs that string. Bar 37 and the closing bars 56–58 use our score in both versions. The PDF’s written repeats map onto our performance order.</p>
+<p>The second part applies fingering and pitch changes to the Mutopia score. Both parts use the same pfsynth performance timing, dynamics and guitar body. The alternative keeps our releases unless another note needs that string. Bar 37 and the closing bars 56–58 use our score in both versions. The PDF’s written repeats map onto our performance order.</p>
 <p>Both tabs use the Russell tone fit. It changes the tremolo pluck point, spectral tilt and body EQ for this piece only. This is a synthesis experiment using David Russell’s performance as a tonal reference. No recording plays here.</p></details>
 <footer><p><a href="../pieces/tarrega-recuerdos/SOURCE.txt">Score and model credits</a> · Stewart Holmes / Mutopia, adapted by pfsynth · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p></footer>
-</main><script type="module" src="player.js?v=2"></script></html>
+</main><script type="module" src="player.js?v=3"></script></html>
