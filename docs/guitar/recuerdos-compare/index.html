@@ -33,8 +33,10 @@ time,#detail{font:14px ui-monospace,monospace}#controls{border-top:1px solid var
 <div class="row note"><span class="s">◆ 349 string changes</span> · <span class="p">▲ 17 pitch changes</span> · 935 matches across 54 shared bars, counting each once.</div>
 <section>
 <div class="row"><button id="play" disabled>▶ Play</button><input id="seek" type="range" min="0" step=".001" aria-label="Performance time"><time id="clock"></time><button id="loop" aria-pressed="false">Loop bar</button></div>
-<div class="row" id="controls"><small>Play</small><button id="ours" aria-pressed="true">pfsynth</button><button id="theirs" disabled aria-pressed="false">14domino’s pick</button>
+<div class="row" id="controls"><small>Play</small><button id="ours" aria-pressed="true">pfsynth</button><button id="theirs" aria-pressed="false">14domino’s pick</button>
 <small class="dot" style="margin-left:auto">Russell tone fit</small></div>
+<div id="import" class="note" role="status">For the second row, <a href="https://guitarlessons365.com/scores/dec2012/RecuerdosdelaAlhambraTAB.pdf" target="_blank" rel="noopener">save Carl Brown’s PDF ↗</a> and click <b>14domino’s pick</b> to open it. The file stays on your device. <span class="p" id="fileError"></span></div>
+<input hidden type="file" accept=".pdf,application/pdf" id="source">
 <div id="map" aria-label="Performance bars"></div>
 <div class="row" id="nav"><button id="back" aria-label="Previous bar">←</button><select id="bar" aria-label="Performance bar"></select><button id="next" aria-label="Next bar">→</button><select id="filter" aria-label="Difference type"><option value="">All changes</option><option value="p">Pitch</option><option value="s">String</option></select><button id="jump">Next change ↗</button></div>
 <div class="row" id="pitchNav"><small>Pitch differences</small><button id="prevPitch">← Previous pitch</button><button id="nextPitch">Next pitch →</button></div>
@@ -44,11 +46,9 @@ time,#detail{font:14px ui-monospace,monospace}#controls{border-top:1px solid var
 <div class="note" id="hint"></div>
 <div id="status" role="status">Preparing the score…</div>
 </section>
-<div class="row" id="import"><a href="https://guitarlessons365.com/scores/dec2012/RecuerdosdelaAlhambraTAB.pdf" target="_blank" rel="noopener">Get Carl Brown’s PDF ↗</a><button id="choose">Open PDF on device</button><input hidden type="file" accept=".pdf" id="source"></div>
-<p id="help" class="note">The highlighted frets show where the editions differ. Save the linked PDF and open it here to add the second tab and play it. The file stays on this device.</p>
 <details><summary>How to read and hear the comparison</summary>
-<p>Tap a fret to seek. Previous and Next pitch pause on each changed attack, including repeated notes. Use the left and right arrow keys to step one pluck at a time. Diamonds mark a different string for the same pitch. Triangles mark different pitches. The strip follows all 128 performed bars. Its height shows how many attacks changed. The tab numbers follow the source editions, so they can repeat.</p>
+<p>Tap either tab to select it and seek to that fret. Previous and Next pitch pause on each changed attack, including repeated notes. Use the left and right arrow keys to step one pluck at a time. Diamonds mark a different string for the same pitch. Triangles mark different pitches. The strip follows all 128 performed bars. Its height shows how many attacks changed. The tab numbers follow the source editions, so they can repeat.</p>
 <p>Both parts use the same pfsynth performance timing, dynamics and guitar body. The alternative keeps our releases unless another note needs that string. Bar 37 and the closing bars 56–58 use our score in both versions. The PDF’s written repeats map onto our performance order.</p>
 <p>Both tabs use the Russell tone fit. It changes the tremolo pluck point, spectral tilt and body EQ for this piece only. This is a synthesis experiment using David Russell’s performance as a tonal reference. No recording plays here.</p></details>
 <footer><p><a href="../pieces/tarrega-recuerdos/SOURCE.txt">Score and model credits</a> · Stewart Holmes / Mutopia, adapted by pfsynth · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p></footer>
-</main><script type="module" src="player.js"></script></html>
+</main><script type="module" src="player.js?v=2"></script></html>

@@ -11,12 +11,11 @@ async function fetchData(url){
  if(!r.ok)throw Error('Cannot load '+url)
  return r
 }
-async function loadPDF(bytes){
+async function loadPDF(bytes,select=true){
  alt=applyTab(bars,await readTab(bytes),score.tuning)
- $('theirs').disabled=false
- $('help').textContent='PDF verified on this device. Switch between the two tabs while playing, or loop a bar to compare fingerings.'
+ $('import').textContent='PDF loaded · Tap a fret in either row to select that tab and seek.'
  $('status').textContent=''
- draw()
+ selectTab(select)
 }
 async function init(){
  score=preparePerformance(await (await fetchData('../pieces/tarrega-recuerdos/score.json')).json())
@@ -49,7 +48,7 @@ async function init(){
  go(index)
  $('play').disabled=false
  if(['localhost','127.0.0.1'].includes(location.hostname)&&location.search.includes('local')){
-  await loadPDF(await (await fetchData('../../tab.pdf')).arrayBuffer())
+  await loadPDF(await (await fetchData('../../tab.pdf')).arrayBuffer(),new URLSearchParams(location.search).has('pick'))
  }
 }
 function draw(){
@@ -83,8 +82,16 @@ function draw(){
  })
  $('sheet').innerHTML=s+'<rect id="cursor" y="25" width="'+dx+'" height="'+(count*H-28)+'" fill="#8ee1cc" opacity=".25"/></svg>'
  $('sheet').onclick=e=>{
-  const i=Math.max(0,Math.min(b.notes.length-1,Math.floor((e.clientX-$('sheet').getBoundingClientRect().left-left)/dx)))
-  seek(b.notes[i].start-.003)
+  const rect=$('sheet').querySelector('svg').getBoundingClientRect()
+  const scale=w/rect.width
+  const x=(e.clientX-rect.left)*scale, y=(e.clientY-rect.top)*scale
+  const row=count===2 && y>=H
+  const i=Math.max(0,Math.min(b.notes.length-1,Math.floor((x-left)/dx)))
+  const target=y%H<26||y>=count*H?t:b.notes[i].start-.003
+  if(count===2 && row!==other){
+   t=target
+   selectTab(row)
+  }else seek(target)
  }
  $('hint').textContent=!b.pdf?'Outside the comparison. Both play pfsynth.':b.m===31?'Russell drops to E4 on beat two in all three passes. The PDF holds F♯4.':b.m===3||b.m===4?'Listen for the open high E versus fret 5 on the B string.':!b.mask?'Same pitches and positions.':'Tap a highlighted fret to inspect that change.'
  last=-1
@@ -215,12 +222,28 @@ $('jump').onclick=()=>{
   if(bars[i].mask&&bars[i].mask.includes($('filter').value))return go(i)
  }
 }
-for(const id of ['ours','theirs'])$(id).onclick=()=>{
- other=id==='theirs'
+function selectTab(usePDF){
+ if(!score)return
+ other=usePDF
  press('ours',!other);press('theirs',other)
  draw();load()
 }
-$('choose').onclick=()=>$('source').click()
-$('source').onchange=async e=>{try{if(e.target.files.length)await loadPDF(await e.target.files[0].arrayBuffer())}catch(err){error(err)}}
+$('ours').onclick=()=>selectTab(false)
+$('theirs').onclick=()=>{
+ if(alt)return selectTab(true)
+ $('source').click()
+}
+$('source').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ e.target.value=''
+ try{
+  if(!score)await initialized
+  await loadPDF(await file.arrayBuffer())
+ }catch(err){
+  $('fileError').textContent=err.message+' Click 14domino’s pick to retry.'
+ }
+}
 window.onresize=()=>{if(bars.length)draw()}
-init().catch(error)
+const initialized=init()
+initialized.catch(error)
