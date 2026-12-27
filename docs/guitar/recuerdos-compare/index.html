@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Recuerdos · pfsynth tab comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#131a1c;color:#faf5e7;font:16px/1.5 system-ui,sans-serif;--gold:#ffcb76;--mint:#8ee1cc;--rose:#ff9990;--line:#394547}main{max-width:1120px;margin:auto;padding:32px 4%}
+header,.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header{justify-content:space-between}a{color:var(--mint)}header a,b,small{font:600 12px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+h1{font:normal clamp(32px,5vw,55px)/1.08 Georgia;margin:24px 0 8px;letter-spacing:-.035em}
+p{color:#b7c6c7;margin:8px 0 18px}button,select,.file{font:inherit;font-size:14px;color:inherit;background:#243033;border:1px solid #465355;border-radius:7px;padding:9px 13px;cursor:pointer;min-height:42px}button:hover,select:hover,.file:hover{border-color:var(--mint)}button:disabled,select:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],#play{background:var(--mint);color:#122728;font-weight:bold}#play{width:88px}
+section{background:#1a2426;border:1px solid var(--line);border-radius:14px;padding:18px;margin:18px 0}input{accent-color:var(--mint)}#seek{min-width:95px;flex:1}
+time,#detail{font:14px ui-monospace,monospace}#controls{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+#map{display:flex;gap:2px;height:32px;margin:16px 0 8px;align-items:end}#map button{min-height:0;padding:0;border:0;border-radius:2px;flex:1;background:#596365}#map .s{background:var(--gold)}#map .p{background:var(--rose)}#map .on{outline:2px solid white;outline-offset:1px}
+.s{color:var(--gold)}.p{color:var(--rose)}.dot{color:var(--mint)}small{color:#acbebe}
+#sheet{margin:12px 0}svg{display:block;width:100%;touch-action:pan-y;cursor:pointer}
+#detail{line-height:1.6;min-height:28px;color:#eaf1ed}#status{color:var(--gold)}
+#nav{justify-content:space-between}footer,details,.note{font-size:14px;color:#b7c6c7}summary{cursor:pointer}#import{margin:14px 0}#source{max-width:100%}
+@media(max-width:620px){main{padding:18px 10px}section{padding:10px}.row{gap:6px}button,select,.file{padding:7px 9px}#map{gap:1px}#seek{order:3;flex-basis:100%}#detail{min-height:50px}#clock{margin-left:auto}#nav select{max-width:calc(100% - 86px)}#controls small:last-child{width:100%;margin-top:6px}}
+#pitchNav{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+#pitchNav button{color:var(--rose);border-color:#8c5551}
+#pitchNav small{margin-right:auto}
+#pitchBox{margin-top:10px;background:#392628;border-left:4px solid var(--rose);padding:10px 14px;border-radius:5px}
+#pitchBox strong{font:700 24px system-ui;color:#ffb1a8}
+#pitchBox span{font-size:14px;color:#ffe5dc}
+#pitchBox.preview{border-left-style:dashed}
+#map .p{min-height:24px;box-shadow:0 -4px 0 #ff9990}
+@media(max-width:620px){#pitchNav small{width:100%}#pitchNav button{flex:1}#pitchBox{padding:7px 10px}#pitchBox strong{font-size:21px}}
+</style>
+<main>
+<header><a href="../">← pfsynth / guitar</a><small>Francisco Tárrega · 3/4</small></header>
+<h1>Recuerdos de la Alhambra</h1>
+<p>Our fingering alongside Carl Brown’s tab, suggested by 14domino.</p>
+<div class="row note"><span class="s">◆ 349 string changes</span> · <span class="p">▲ 17 pitch changes</span> · 935 matches across 54 shared bars, counting each once.</div>
+<section>
+<div class="row"><button id="play" disabled>▶ Play</button><input id="seek" type="range" min="0" step=".001" aria-label="Performance time"><time id="clock"></time><button id="loop" aria-pressed="false">Loop bar</button></div>
+<div class="row" id="controls"><small>Play</small><button id="ours" aria-pressed="true">pfsynth</button><button id="theirs" disabled aria-pressed="false">14domino’s pick</button>
+<small class="dot" style="margin-left:auto">Russell tone fit</small></div>
+<div id="map" aria-label="Performance bars"></div>
+<div class="row" id="nav"><button id="back" aria-label="Previous bar">←</button><select id="bar" aria-label="Performance bar"></select><button id="next" aria-label="Next bar">→</button><select id="filter" aria-label="Difference type"><option value="">All changes</option><option value="p">Pitch</option><option value="s">String</option></select><button id="jump">Next change ↗</button></div>
+<div class="row" id="pitchNav"><small>Pitch differences</small><button id="prevPitch">← Previous pitch</button><button id="nextPitch">Next pitch →</button></div>
+<div id="pitchBox" hidden><small id="where"></small><br><strong id="pair"></strong><br><span id="interval"></span></div>
+<div id="sheet"></div>
+<div id="detail" aria-live="off"></div>
+<div class="note" id="hint"></div>
+<div id="status" role="status">Preparing the score…</div>
+</section>
+<div class="row" id="import"><a href="https://guitarlessons365.com/scores/dec2012/RecuerdosdelaAlhambraTAB.pdf" target="_blank" rel="noopener">Get Carl Brown’s PDF ↗</a><button id="choose">Open PDF on device</button><input hidden type="file" accept=".pdf" id="source"></div>
+<p id="help" class="note">The highlighted frets show where the editions differ. Save the linked PDF and open it here to add the second tab and play it. The file stays on this device.</p>
+<details><summary>How to read and hear the comparison</summary>
+<p>Tap a fret to seek. Previous and Next pitch pause on each changed attack, including repeated notes. Use the left and right arrow keys to step one pluck at a time. Diamonds mark a different string for the same pitch. Triangles mark different pitches. The strip follows all 128 performed bars. Its height shows how many attacks changed. The tab numbers follow the source editions, so they can repeat.</p>
+<p>Both parts use the same pfsynth performance timing, dynamics and guitar body. The alternative keeps our releases unless another note needs that string. Bar 37 and the closing bars 56–58 use our score in both versions. The PDF’s written repeats map onto our performance order.</p>
+<p>Both tabs use the Russell tone fit. It changes the tremolo pluck point, spectral tilt and body EQ for this piece only. This is a synthesis experiment using David Russell’s performance as a tonal reference. No recording plays here.</p></details>
+<footer><p><a href="../pieces/tarrega-recuerdos/SOURCE.txt">Score and model credits</a> · Stewart Holmes / Mutopia, adapted by pfsynth · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p></footer>
+</main><script type="module" src="player.js"></script></html>
